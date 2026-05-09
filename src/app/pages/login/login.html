@@ -1,0 +1,56 @@
+<div class="login-container">
+  <div class="login-card">
+    
+
+    <h2>Iniciar sesión</h2>
+
+    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+
+      <div class="form-group">
+        <input 
+          type="email" 
+          placeholder="Correo electrónico"
+          formControlName="email"
+        />
+        <small *ngIf="loginForm.get('email')?.invalid && loginForm.get('email')?.touched">
+          Email no válido
+        </small>
+      </div>
+
+      <div class="form-group">
+        <input 
+          type="password" 
+          placeholder="Contraseña"
+          formControlName="password"
+        />
+        <small *ngIf="loginForm.get('password')?.invalid && loginForm.get('password')?.touched">
+          Mínimo 6 caracteres
+        </small>
+      </div>
+
+      <button type="submit" [disabled]="loading || loginForm.invalid">
+        {{ loading ? 'Entrando...' : 'Entrar' }}
+      </button>
+
+      <button class="google-btn" (click)="goToMain()">
+        No Login
+      </button>
+
+    </form>
+
+    <div class="divider">
+      <span>o</span>
+    </div>
+
+    <button class="google-btn" (click)="loginWithGoogle()">
+      Continuar con Google
+    </button>
+
+    <p class="register-text">
+      ¿No tienes cuenta?
+      <span (click)="goToRegister()">Crear cuenta</span>
+    </p>
+
+
+  </div>
+</div>

@@ -1,0 +1,45 @@
+<div class="register-container">
+  <div class="register-card">
+
+    <h2>Crear cuenta</h2>
+
+    <form [formGroup]="registerForm" (ngSubmit)="onSubmit()">
+
+      <div class="form-group">
+        <input type="text" placeholder="Nombre" formControlName="name">
+      </div>
+
+      <div class="form-group">
+        <input type="email" placeholder="Correo electrónico" formControlName="email">
+      </div>
+
+      <div class="form-group">
+        <input type="password" placeholder="Contraseña" formControlName="password">
+      </div>
+
+      <div class="form-group">
+        <input
+            type="password"
+            placeholder="Confirmar contraseña"
+            formControlName="confirmPassword"
+        />
+
+        <small *ngIf="registerForm.get('confirmPassword')?.touched">
+            <span *ngIf="passwordMatch" class="ok">✔ Coinciden</span>
+            <span *ngIf="!passwordMatch" class="error">✖ No coinciden</span>
+        </small>
+        </div>
+
+      <button type="submit" [disabled]="loading || registerForm.invalid || !passwordMatch">
+        {{ loading ? 'Creando...' : 'Crear cuenta' }}
+      </button>
+
+    </form>
+
+    <p class="login-text">
+      ¿Ya tienes cuenta?
+      <span (click)="goToLogin()">Iniciar sesión</span>
+    </p>
+
+  </div>
+</div>

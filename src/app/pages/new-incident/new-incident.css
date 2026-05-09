@@ -1,0 +1,87 @@
+input.ng-invalid.ng-touched,
+textarea.ng-invalid.ng-touched,
+select.ng-invalid.ng-touched {
+  border: 1px solid #ef4444;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: #f9fafb;
+  overflow: hidden;
+}
+
+/* HEADER */
+.header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px;
+  background: white;
+  border-bottom: 1px solid #eee;
+}
+
+.back-btn {
+  background: none;
+  border: none;
+  font-size: 20px;
+}
+
+/* FORM */
+.form {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+  overflow-y: auto;
+}
+
+label {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+input, textarea, select {
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid #ddd;
+  font-size: 14px;
+  resize: vertical;
+  flex-shrink: 0;
+}
+
+.message {
+  font-size: 12px;
+  color: #888;
+}
+
+.char-count {
+  font-size: 12px;
+  color: #888;
+  text-align: right;
+}
+
+/* IMAGE */
+.image-preview img {
+  width: 100%;
+  border-radius: 10px;
+  margin-top: 8px;
+}
+
+/* BOTÓN */
+.submit-btn {
+  margin-top: 10px;
+  padding: 12px;
+  border: none;
+  border-radius: 12px;
+  background: #6366f1;
+  color: white;
+  font-weight: 600;
+}
+
+.submit-btn:disabled {
+  background: #ccc;
+  cursor: not-allowed;
+}

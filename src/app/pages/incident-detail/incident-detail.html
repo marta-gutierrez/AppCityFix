@@ -1,0 +1,77 @@
+<div class="page">
+
+  <!-- HEADER -->
+  <div class="header">
+    <button class="back-btn" (click)="goBack()">←</button>
+    <h2>Detalle incidencia</h2>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <!-- INFO -->
+    <div class="section">
+      <h3>{{ incident.title }}</h3>
+
+      <p class="desc">
+        {{ incident.description }}
+      </p>
+
+      <div class="meta">
+        <span class="category">{{ incident.category }}</span>
+
+        <div 
+          class="status-dot"
+          [style.background]="getColor(incident.status)"
+        ></div>
+      </div>
+    </div>
+
+    <!-- RESOLUCIÓN -->
+    <div 
+      *ngIf="incident.status === 'resolved'" 
+      class="section"
+    >
+      <h4>Resolución</h4>
+
+      <img 
+        *ngIf="incident.resolutionImage"
+        [src]="incident.resolutionImage"
+        class="resolution-img"
+      />
+
+      <p class="resolution-text">
+        {{ incident.resolutionComment }}
+      </p>
+    </div>
+
+    <!-- REABRIR -->
+    <div 
+      *ngIf="incident.status === 'resolved'" 
+      class="section"
+    >
+      <h4>No estás satisfecho?</h4>
+
+      <textarea 
+        [(ngModel)]="reopenComment"
+        placeholder="Explica por qué..."
+      ></textarea>
+
+      <button 
+        class="reopen-btn"
+        (click)="reopen()"
+      >
+        Reabrir incidencia
+      </button>
+    </div>
+
+  </div>
+
+  <!-- ACTIONS -->
+  <div class="actions">
+    <button class="delete-btn" (click)="delete()">
+      Eliminar
+    </button>
+  </div>
+
+</div>

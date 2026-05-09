@@ -1,0 +1,144 @@
+/* MAPA */
+
+html, body, app-root {
+  height: 100%;
+  margin: 0;
+}
+
+.map-container {
+  position: relative;
+  height: 100vh;
+}
+
+#map {
+  height: 100%;
+  width: 100%;
+}
+
+/* BOTÓN MENÚ */
+.menu-btn {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 9998;
+  background: white;
+  border: none;
+  border-radius: 12px;
+  padding: 10px;
+  font-size: 18px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+  transition: transform 0.3s ease;
+}
+
+.menu-btn.open {
+  transform: translateX(250px);
+}
+
+/* DRAWER */
+.side-drawer {
+  position: absolute;
+  top: 0;
+  left: -300px;
+  width: 250px;
+  height: 100%;
+  background: white;
+  z-index: 9997;
+  padding: 20px;
+  transition: left 0.3s ease;
+}
+
+.side-drawer.open {
+  left: 0;
+}
+
+/* BOTTOM SHEET */
+.bottom-sheet {
+  position: absolute;
+  bottom: 0;
+  transform: translateY(220px);
+  left: 0;
+  width: 100%;
+  height: 300px;
+  background: white;
+  border-radius: 20px 20px 0 0;
+  z-index: 999;
+  display: flex;
+  flex-direction: column;
+}
+
+.bottom-sheet.open {
+  bottom: 0;
+}
+
+.handle {
+  width: 40px;
+  height: 5px;
+  background: #ccc;
+  border-radius: 10px;
+  margin: 10px auto;
+}
+
+.sheet-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px 0;
+  margin-bottom: 12px;
+}
+
+.sheet-header .icon {
+  font-size: 20px;
+}
+
+.sheet-header h3 {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.content {
+  padding: 8px 16px;
+  margin-top: 4px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.notification {
+  padding: 12px 0;
+  border-bottom: 1px solid #eee;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.notification:last-child {
+  border-bottom: none;
+}
+
+.notification:hover {
+  background: #f9f9f9;
+}
+
+/* BOTÓN NUEVO */
+.new-btn {
+  position: absolute;
+  right: 16px;
+  bottom: 20px; /* cuando el cajón está cerrado */
+  z-index: 9999;
+  background: #6366f1;
+  color: white;
+  border: none;
+  border-radius: 20px;
+  padding: 12px 16px;
+  font-weight: bold;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+  transition: all 0.3s ease;
+}
+
+/* cuando el bottom sheet está abierto */
+.new-btn.with-sheet {
+  bottom: 320px; /* misma altura que el cajón */
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}

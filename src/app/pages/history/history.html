@@ -1,0 +1,32 @@
+<div class="page">
+
+  <!-- HEADER -->
+  <div class="header">
+    <button class="back-btn" (click)="goBack()">←</button>
+    <h2>Mis incidencias</h2>
+  </div>
+
+  <!-- LISTA -->
+  <div class="list">
+
+    <div 
+      class="item"
+      *ngFor="let incident of incidents"
+      (click)="goToDetail(incident.id)"
+    >
+      <div class="text">
+        <div class="title">{{ incident.title }}</div>
+        <div class="desc">
+          {{ incident.description | slice:0:50 }}
+        </div>
+      </div>
+
+      <div 
+        class="status-dot"
+        [style.background]="getColor(incident.status)"
+      ></div>
+    </div>
+
+  </div>
+
+</div>

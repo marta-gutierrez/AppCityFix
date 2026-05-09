@@ -1,0 +1,44 @@
+<div class="map-container">
+  <div id="map"></div>
+
+  <!-- ☰ Menú -->
+  <button 
+  class="menu-btn" 
+  (click)="toggleDrawer()"
+  [class.open]="drawerOpen"
+>
+  ☰
+</button>
+
+  <!-- Drawer lateral -->
+  <div class="side-drawer" [class.open]="drawerOpen">
+    <p>Perfil</p>
+    <p>Ajustes</p>
+    <p (click)="goToHistory()">Mis incidencias</p>
+    <p>Logout</p>
+  </div>
+
+    <!-- Bottom sheet -->
+    <div #sheet class="bottom-sheet">
+    <div class="handle" (click)="bottomOpen ? closeSheet() : openSheet()"></div>
+
+    <div class="content">
+        <div class="sheet-header">
+            <span class="icon">🔔</span>
+             <h3>Notificaciones</h3>
+        </div>
+        <div class="notification">Elemento 1</div>
+        <div class="notification">Elemento 2</div>
+        <div class="notification">Elemento 3</div>
+        <div class="notification">Elemento 4</div>
+        <div class="notification">Elemento 5</div>
+        <div class="notification">Elemento 6</div>
+    </div>
+    </div>
+
+  <!-- Botón + -->
+  <button class="new-btn" (click)="goToNewIncident()" [class.with-sheet]="bottomOpen">
+  + Nuevo
+  </button>
+
+</div>

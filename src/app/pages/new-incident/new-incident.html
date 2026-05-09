@@ -1,0 +1,61 @@
+<div class="page">
+
+  <!-- HEADER -->
+  <div class="header">
+    <button class="back-btn" (click)="goBack()">←</button>
+    <h2>Nueva incidencia</h2>
+  </div>
+
+  <!-- FORM -->
+  <form [formGroup]="form" class="form" (ngSubmit)="submit()">
+
+  <label>Título *</label>
+  <div class="message" *ngIf="form.get('title')?.touched && form.get('title')?.invalid">
+    Título obligatorio (máx 50 caracteres)
+  </div>
+  <input 
+  formControlName="title"
+  type="text"
+  maxlength="50"
+  placeholder="Ej. Farola rota" 
+  />
+  <div class="char-count">
+    {{ form.get('title')?.value?.length || 0 }}/50
+  </div>
+
+  <label>Foto *</label>
+  <input type="file" accept="image/*" (change)="onFileSelected($event)" />
+
+  <div class="image-preview" [class.visible]="imagePreview">
+    <img *ngIf="imagePreview" [src]="imagePreview" />
+  </div>
+
+  <label>Descripción</label>
+  <textarea
+  formControlName="description"
+  maxlength="300"
+  placeholder="Describe el problema...">
+  </textarea>
+  <div class="char-count">
+    {{ form.get('description')?.value?.length || 0 }}/300
+  </div>
+
+  <label>Categoría *</label>
+  <select formControlName="category">
+    <option value="">Selecciona</option>
+    <option value="iluminacion">Iluminación</option>
+    <option value="calzada">Calzada</option>
+    <option value="senalizacion">Señalización</option>
+    <option value="zonas_verdes">Zonas Verdes</option>
+    <option value="mobiliario">Mobiliario</option>
+    <option value="semaforos">Semáforos</option>
+  </select>
+
+  <button type="submit" class="submit-btn" [disabled]="form.invalid">
+    Enviar incidencia
+  </button>
+
+</form>
+
+</div>
+

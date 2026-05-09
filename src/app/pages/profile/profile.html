@@ -1,0 +1,62 @@
+<div class="page">
+
+  <!-- HEADER -->
+  <div class="header">
+    <button class="back-btn" (click)="goBack()">←</button>
+    <h2>Perfil</h2>
+  </div>
+
+  <div class="content">
+
+    <!-- INFO -->
+    <div class="section">
+      <h3>Usuario</h3>
+      <p><strong>Nombre:</strong> {{ user.name }}</p>
+      <p><strong>Email:</strong> {{ user.email }}</p>
+    </div>
+
+    <!-- STATS -->
+    <div class="section">
+      <h3>Actividad</h3>
+
+      <div class="stats">
+        <div class="stat">
+          <span class="num">{{ stats.reported }}</span>
+          <span class="label">Reportadas</span>
+        </div>
+
+        <div class="stat">
+          <span class="num">{{ stats.resolved }}</span>
+          <span class="label">Resueltas</span>
+        </div>
+
+        <div class="stat">
+          <span class="num">{{ stats.inProgress }}</span>
+          <span class="label">En progreso</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="section">
+      <h3>Configuración</h3>
+
+      <div class="setting">
+        <span>Notificaciones</span>
+        <input 
+          type="checkbox" 
+          [checked]="notificationsEnabled"
+          (change)="toggleNotifications()"
+        />
+      </div>
+
+  </div>
+
+  <!-- ACTIONS -->
+  <div class="actions">
+    <button class="logout" (click)="logout()">
+      Cerrar sesión
+    </button>
+  </div>
+
+</div>
