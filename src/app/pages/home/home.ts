@@ -3,95 +3,184 @@ import {
   AfterViewInit,
   inject,
   PLATFORM_ID,
+  Inject,
   ViewChild,
   ElementRef,
-  OnDestroy
+  OnDestroy,
+  signal,
 } from '@angular/core';
 
 import { Router } from '@angular/router';
 import { isPlatformBrowser } from '@angular/common';
 import gsap from 'gsap';
+import { IncidentService } from '../../services/incident.service';
+import { CommonModule, Location } from '@angular/common';
 
 type IncidentStatus = 'reported' | 'assigned' | 'in_progress' | 'resolved';
 
 interface Incident {
-  id: number;
-  lat: number;
-  lng: number;
+  id: string;
+  latitude: number;
+  longitude: number;
   status: IncidentStatus;
+  title?: string;
+  imageUrl?: string;
 }
 
 @Component({
   selector: 'app-home',
   standalone: true,
+  imports: [CommonModule],
   templateUrl: './home.html',
-  styleUrls: ['./home.css']
+  styleUrls: ['./home.css'],
 })
 export class HomeComponent implements AfterViewInit, OnDestroy {
-
-  constructor(private router: Router) {}
-  
-  platformId = inject(PLATFORM_ID);
+  constructor(
+    @Inject(PLATFORM_ID) private platformId: Object,
+    private incidentService: IncidentService,
+    private router: Router,
+  ) {}
 
   @ViewChild('sheet') sheet!: ElementRef;
 
   drawerOpen = false;
   bottomOpen = false;
 
-  map: any;
   private resizeObserver?: ResizeObserver;
   private destroyed = false;
 
-  incidents: Incident[] = [
-  { id: 1, lat: 41.3851, lng: 2.1734, status: 'reported' },
-  { id: 2, lat: 41.387, lng: 2.170, status: 'assigned' },
-  { id: 3, lat: 41.389, lng: 2.175, status: 'in_progress' },
-  { id: 4, lat: 41.382, lng: 2.178, status: 'resolved' }
-  ];
+  incidents = signal<Incident[]>([]);
+  loading = signal(true);
+
+  map: any;
+  markerLayer: any; // Para agrupar y limpiar marcadores
+  L: any; // Referencia a Leaflet
 
   async ngAfterViewInit() {
     if (!isPlatformBrowser(this.platformId)) return;
-    this.destroyed = false;
 
-    const L = await import('leaflet');
+    this.L = await import('leaflet');
 
-    const mapElement = document.getElementById('map');
+    const coords = await this.getUserLocation();
 
-    if (!mapElement) return;
+    this.initMap(coords);
 
-    //Inicializar mapa solo cuando el contenedor tenga tamaño real
-    this.map = L.map('map', {
-    zoomControl: false
-    }).setView([41.3851, 2.1734], 13);
-
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap'
-    }).addTo(this.map);
-
-    L.control.zoom({ position: 'topright' }).addTo(this.map);
-
-    this.addMarkers(L);
-
-    setTimeout(() => {
-      this.map.invalidateSize();
-    }, 0);
-
-    gsap.set(this.sheet.nativeElement, { y: 220 });
+    await this.loadIncidents();
   }
 
   ngOnDestroy() {
-  this.destroyed = true;
-
-  this.resizeObserver?.disconnect();
-  
-  if (this.map) {
-    this.map.remove();
-    this.map = null;
+    if (this.map) {
+      this.map.remove();
+    }
   }
-}
+
+  private async getUserLocation(): Promise<[number, number]> {
+    // Ubicación por defecto por si el usuario rechaza GPS
+    const defaultCoords: [number, number] = [41.3851, 2.1734];
+
+    if (!navigator.geolocation) return defaultCoords;
+
+    return new Promise((resolve) => {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => resolve([pos.coords.latitude, pos.coords.longitude]),
+        () => resolve(defaultCoords),
+        { enableHighAccuracy: true },
+      );
+    });
+  }
+
+  private initMap(coords: [number, number]) {
+    this.map = this.L.map('map', {
+      zoomControl: false,
+    }).setView(coords, 15);
+
+    this.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap',
+    }).addTo(this.map);
+
+    this.L.control.zoom({ position: 'topright' }).addTo(this.map);
+
+    // Creación de capa vacía para los marcadores
+    this.markerLayer = this.L.layerGroup().addTo(this.map);
+
+    this.map.invalidateSize();
+    gsap.set(this.sheet.nativeElement, { y: 220 });
+  }
+
+  async loadIncidents() {
+    this.loading.set(true);
+    try {
+      const data = await this.incidentService.getAllIncidents();
+      this.incidents.set(data);
+      this.renderMarkers();
+    } catch (error) {
+      console.error('Error cargando mapa:', error);
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  private renderMarkers() {
+    if (!this.map || !this.L) return;
+    this.markerLayer.clearLayers();
+
+    this.incidents().forEach((incident: any) => {
+      const lat = incident.latitude;
+      const lng = incident.longitude;
+
+      if (lat !== undefined && lng !== undefined) {
+        const marker = this.L.circleMarker([lat, lng], {
+          radius: 12,
+          color: '#fff',
+          weight: 3,
+          fillColor: this.getColor(incident.status),
+          fillOpacity: 1,
+        });
+
+        // Preview de la imagen en el marcador
+        const imageUrl = incident.incident_images?.[0]?.image_url;
+
+        const imageHtml = imageUrl
+          ? `<div class="popup-img-container">
+             <img src="${imageUrl}" class="popup-img">
+           </div>`
+          : `<div class="popup-img-placeholder">Sin imagen</div>`;
+
+        marker.bindPopup(
+          `
+  <div class="custom-popup">
+    ${imageHtml}
+    <div class="popup-info">
+      <strong>${incident.title || 'Incidencia'}</strong>
+      <p style="margin: 4px 0;">
+        Estado: ${this.translateStatus(incident.status)}
+      </p>
+    </div>
+  </div>
+`,
+          {
+            minWidth: 150,
+            maxWidth: 160,
+          },
+        );
+
+        this.markerLayer.addLayer(marker);
+      }
+    });
+  }
+
+  translateStatus(status: string): string {
+    const map: any = {
+      reported: 'Reportada',
+      assigned: 'Asignada',
+      in_progress: 'En curso',
+      resolved: 'Resuelta',
+    };
+    return map[status] || status;
+  }
 
   private waitForElementSize(el: HTMLElement): Promise<void> {
-    return new Promise(resolve => {
+    return new Promise((resolve) => {
       const check = () => {
         const rect = el.getBoundingClientRect();
         if (rect.width > 0 && rect.height > 0) {
@@ -107,14 +196,14 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
   toggleDrawer() {
     this.drawerOpen = !this.drawerOpen;
 
-    // mapa se adapta automáticamente por ResizeObserver
+    // El mapa se adapta automáticamente por ResizeObserver
   }
 
   openSheet() {
     gsap.to(this.sheet.nativeElement, {
       y: 0,
       duration: 0.4,
-      ease: 'power3.out'
+      ease: 'power3.out',
     });
 
     this.bottomOpen = true;
@@ -124,45 +213,35 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
     gsap.to(this.sheet.nativeElement, {
       y: 220,
       duration: 0.4,
-      ease: 'power3.inOut'
+      ease: 'power3.inOut',
     });
 
     this.bottomOpen = false;
   }
 
   getColor(status: IncidentStatus): string {
-  switch (status) {
-    case 'reported': return '#ef4444';
-    case 'assigned': return '#f59e0b';
-    case 'in_progress': return '#3b82f6';
-    case 'resolved': return '#10b981';
+    const colors = {
+      reported: '#ef4444',
+      assigned: '#f59e0b',
+      in_progress: '#3b82f6',
+      resolved: '#10b981',
+    };
+    return colors[status] || '#9ca3af';
   }
-}
 
-  addMarkers(L: any) {
-  this.incidents.forEach(incident => {
+  //TODO? Implementar sistema de valoración de otras incidencias para modificar la prioridad
 
-    const marker = L.circleMarker([incident.lat, incident.lng], {
-      radius: 10,
-      color: '#fff',
-      weight: 2,
-      fillColor: this.getColor(incident.status),
-      fillOpacity: 1
-    }).addTo(this.map);
+  //TODO Sistema de notificaciones
 
-    marker.bindPopup(`
-      <strong>Incidencia #${incident.id}</strong><br/>
-      Estado: ${incident.status}
-    `);
-  });
-}
+  goToNewIncident() {
+    this.router.navigate(['/new-incident']);
+  }
 
-goToNewIncident() {
-  this.router.navigate(['/new-incident']);
-}
+  goToHistory() {
+    this.router.navigate(['/history']);
+  }
 
-goToHistory() {
-  this.router.navigate(['/history']);
-}
-
+  goToProfile() {
+    this.router.navigate(['/profile']);
+  }
 }

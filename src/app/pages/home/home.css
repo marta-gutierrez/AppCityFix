@@ -14,6 +14,46 @@ html, body, app-root {
   height: 100%;
   width: 100%;
 }
+/* POPUP */
+.custom-popup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 140px; /* tamaño total popup */
+}
+
+/* CUADRADO DE IMAGEN */
+.popup-img-container {
+  width: 140px;
+  height: 140px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #f3f4f6;
+}
+
+/* IMAGEN */
+.popup-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.popup-img-placeholder {
+  width: 140px;
+  height: 140px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #e5e7eb;
+  color: #9ca3af;
+  font-size: 0.8rem;
+  border-radius: 10px;
+}
+
+.leaflet-popup-content {
+  margin: 10px !important;
+}
 
 /* BOTÓN MENÚ */
 .menu-btn {
@@ -134,9 +174,9 @@ html, body, app-root {
   transition: all 0.3s ease;
 }
 
-/* cuando el bottom sheet está abierto */
+/* BOTTOM SHEET ABIERTO */
 .new-btn.with-sheet {
-  bottom: 320px; /* misma altura que el cajón */
+  bottom: 320px;
 }
 
 body {

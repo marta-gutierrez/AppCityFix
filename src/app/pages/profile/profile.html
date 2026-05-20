@@ -11,8 +11,8 @@
     <!-- INFO -->
     <div class="section">
       <h3>Usuario</h3>
-      <p><strong>Nombre:</strong> {{ user.name }}</p>
-      <p><strong>Email:</strong> {{ user.email }}</p>
+      <p><strong>Nombre:</strong> {{ user()?.name }}</p>
+      <p><strong>Email:</strong> {{ user()?.email }}</p>
     </div>
 
     <!-- STATS -->
@@ -21,17 +21,17 @@
 
       <div class="stats">
         <div class="stat">
-          <span class="num">{{ stats.reported }}</span>
+          <span class="num">{{ stats().reported }}</span>
           <span class="label">Reportadas</span>
         </div>
 
         <div class="stat">
-          <span class="num">{{ stats.resolved }}</span>
+          <span class="num">{{ stats().resolved }}</span>
           <span class="label">Resueltas</span>
         </div>
 
         <div class="stat">
-          <span class="num">{{ stats.inProgress }}</span>
+          <span class="num">{{ stats().inProgress }}</span>
           <span class="label">En progreso</span>
         </div>
       </div>
@@ -45,7 +45,7 @@
         <span>Notificaciones</span>
         <input 
           type="checkbox" 
-          [checked]="notificationsEnabled"
+          [checked]="notificationsEnabled()"
           (change)="toggleNotifications()"
         />
       </div>

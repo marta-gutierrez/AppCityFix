@@ -1,77 +1,57 @@
-<div class="page">
+<div *ngIf="loading()" class="loading-overlay">
+  <p>Cargando detalles...</p>
+</div>
 
-  <!-- HEADER -->
-  <div class="header">
-    <button class="back-btn" (click)="goBack()">←</button>
-    <h2>Detalle incidencia</h2>
-  </div>
+<div *ngIf="!loading() && incident() as item">
+  <div class="page">
+    <div class="header">
+      <button class="back-btn" (click)="goBack()">←</button>
+      <h2>Detalle incidencia</h2>
+    </div>
 
-  <!-- CONTENT -->
-  <div class="content">
+    <div class="content">
+      <div class="section">
+        <h3>{{ item.title }}</h3>
+        <div *ngIf="incident()?.image">
+          <img *ngIf="incident()?.image" [src]="incident()?.image" class="incident-image" />
+        </div>
 
-    <!-- INFO -->
-    <div class="section">
-      <h3>{{ incident.title }}</h3>
+        <p class="desc">
+          {{ item.description }}
+        </p>
 
-      <p class="desc">
-        {{ incident.description }}
-      </p>
+        <div class="meta">
+          <span class="category">{{ item.category }}</span>
+          <div class="status-dot" [style.background]="getColor(item.status)"></div>
+        </div>
+      </div>
 
-      <div class="meta">
-        <span class="category">{{ incident.category }}</span>
+      <div *ngIf="incident()?.status === 'resolved' && incident()?.resolutionImage">
+        <h3>Resolución</h3>
 
-        <div 
-          class="status-dot"
-          [style.background]="getColor(incident.status)"
-        ></div>
+        <img [src]="incident()?.resolutionImage" class="resolution-image" />
+
+        <p>
+          {{ incident()?.resolutionComment }}
+        </p>
+      </div>
+
+      <div *ngIf="item.status === 'resolved'" class="section">
+        <h4>¿No estás satisfecho?</h4>
+
+        <textarea [(ngModel)]="reopenComment" placeholder="Explica por qué..."></textarea>
+
+        <button class="reopen-btn" (click)="reopen()">Reabrir incidencia</button>
       </div>
     </div>
 
-    <!-- RESOLUCIÓN -->
-    <div 
-      *ngIf="incident.status === 'resolved'" 
-      class="section"
-    >
-      <h4>Resolución</h4>
-
-      <img 
-        *ngIf="incident.resolutionImage"
-        [src]="incident.resolutionImage"
-        class="resolution-img"
-      />
-
-      <p class="resolution-text">
-        {{ incident.resolutionComment }}
-      </p>
+    <div class="actions">
+      <button class="delete-btn" (click)="delete()">Eliminar</button>
     </div>
-
-    <!-- REABRIR -->
-    <div 
-      *ngIf="incident.status === 'resolved'" 
-      class="section"
-    >
-      <h4>No estás satisfecho?</h4>
-
-      <textarea 
-        [(ngModel)]="reopenComment"
-        placeholder="Explica por qué..."
-      ></textarea>
-
-      <button 
-        class="reopen-btn"
-        (click)="reopen()"
-      >
-        Reabrir incidencia
-      </button>
-    </div>
-
   </div>
+</div>
 
-  <!-- ACTIONS -->
-  <div class="actions">
-    <button class="delete-btn" (click)="delete()">
-      Eliminar
-    </button>
-  </div>
-
+<div *ngIf="!loading() && !incident()" class="error-msg">
+  <p>No se pudo cargar la información de la incidencia.</p>
+  <button (click)="goBack()">Volver</button>
 </div>

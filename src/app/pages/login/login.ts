@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { supabase } from '../../supabase';
+import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-login',
@@ -16,7 +16,7 @@ export class LoginComponent {
   loginForm: FormGroup;
   loading = false;
 
-  constructor(private fb: FormBuilder, private router: Router) {
+  constructor(private fb: FormBuilder, private router: Router, private authService: AuthService) {
     this.loginForm = this.fb.group({
       email: ['', [Validators.required, Validators.email]],
       password: ['', [Validators.required]]
@@ -24,27 +24,37 @@ export class LoginComponent {
 
 
 async onSubmit() {
+
   if (this.loginForm.invalid) return;
 
-  const { email, password } = this.loginForm.value;
+  this.loading = true;
 
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email,
-    password
-  });
+  const { email, password } =
+    this.loginForm.value;
 
-  if (error) {
+  try {
+
+    const user =
+      await this.authService.signIn(
+        email,
+        password
+      );
+
+    console.log('Usuario logueado:', user);
+
+    this.router.navigate(['/home']);
+
+  } catch (error: any) {
+
     console.error(error.message);
-    return;
-  }
 
-  console.log('Usuario logueado:', data.user);
+  } finally {
+    this.loading = false;
+  }
 }
 
 async loginWithGoogle() {
-  await supabase.auth.signInWithOAuth({
-    provider: 'google'
-  });
+  await this.authService.loginWithGoogle();
 }
 
   goToRegister() {

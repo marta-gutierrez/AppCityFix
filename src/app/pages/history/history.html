@@ -11,13 +11,14 @@
 
     <div 
       class="item"
-      *ngFor="let incident of incidents"
+      *ngFor="let incident of incidents()"
       (click)="goToDetail(incident.id)"
     >
       <div class="text">
         <div class="title">{{ incident.title }}</div>
+        <!--{{ incident.created_at | date:'dd/MM/yyyy' }}-->
         <div class="desc">
-          {{ incident.description | slice:0:50 }}
+          {{ (incident.description || 'Sin descripción') | slice:0:50 }}
         </div>
       </div>
 
@@ -26,6 +27,13 @@
         [style.background]="getColor(incident.status)"
       ></div>
     </div>
+
+<div
+  *ngIf="!loading && incidents.length === 0"
+  class="empty-state"
+>
+  <p>Aún no has reportado incidencias</p>
+</div>
 
   </div>
 

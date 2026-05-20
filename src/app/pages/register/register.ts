@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { supabase } from '../../supabase';
+import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-register',
@@ -15,9 +15,8 @@ export class RegisterComponent {
 
   registerForm: FormGroup;
   loading = false;
-  passwordMatch = true;
 
-  constructor(private fb: FormBuilder, private router: Router) {
+  constructor(private fb: FormBuilder, private router: Router, private authService: AuthService) {
     this.registerForm = this.fb.group({
       name: ['', [Validators.required]],
       email: ['', [Validators.required, Validators.email]],
@@ -25,38 +24,64 @@ export class RegisterComponent {
       confirmPassword: ['', [Validators.required]]
     });
 
-    this.registerForm.valueChanges.subscribe(() => {
-    this.checkPasswords(); });
   }
 
 async onSubmit() {
-  if (this.registerForm.invalid || !this.passwordMatch) return;
 
-  const { email, password } = this.registerForm.value;
+  if (
+    this.registerForm.invalid ||
+    !this.passwordMatch
+  ) return;
 
-  const { data, error } = await supabase.auth.signUp({
+  this.loading = true;
+
+  const {
+    name,
     email,
     password
-  });
+  } = this.registerForm.value;
 
+  try {
 
-  if (error) {
+    const user =
+      await this.authService.signUp(
+        email,
+        password,
+        name
+      );
+
+    console.log('Usuario creado:', user);
+
+    this.router.navigate(['/home']);
+
+  } catch (error: any) {
+
     console.error(error.message);
-    return;
+
+  } finally {
+    this.loading = false;
+  }
+}
+
+get passwordMatch(): boolean {
+
+  const password =
+    this.registerForm.get('password')?.value;
+
+  const confirm =
+    this.registerForm.get('confirmPassword')?.value;
+
+  if (!password || !confirm) {
+    return true;
   }
 
-  console.log('Usuario creado:', data.user);
-
+  return password === confirm;
 }
+
   goToLogin() {
   this.router.navigate(['']);
   }
 
-  checkPasswords() {
-  const password = this.registerForm.get('password')?.value;
-  const confirm = this.registerForm.get('confirmPassword')?.value;
-
-  this.passwordMatch = password === confirm;}
   }
 
 

@@ -24,7 +24,7 @@
             formControlName="confirmPassword"
         />
 
-        <small *ngIf="registerForm.get('confirmPassword')?.touched">
+        <small *ngIf="registerForm.get('confirmPassword')?.value">
             <span *ngIf="passwordMatch" class="ok">✔ Coinciden</span>
             <span *ngIf="!passwordMatch" class="error">✖ No coinciden</span>
         </small>

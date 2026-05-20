@@ -37,6 +37,17 @@
   margin-top: 8px;
 }
 
+/* IMAGE */
+.incident-image {
+  width: 100%;
+  max-width: 420px;
+  max-height: 420px;
+  object-fit: cover;
+  border-radius: 12px;
+  margin: 12px 0;
+  display: block;
+}
+
 /* META */
 .meta {
   display: flex;

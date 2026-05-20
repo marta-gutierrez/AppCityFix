@@ -1,19 +1,20 @@
-import { Component } from '@angular/core';
+import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { OnInit } from '@angular/core';
+import { IncidentService } from '../../services/incident.service';
+import { Router } from '@angular/router';
 
-type IncidentStatus = 'reported' | 'assigned' | 'in_progress' | 'resolved';
+type IncidentStatus = 'reported' | 'assigned' | 'in_progress' | 'resolved' | 'closed';
 
 interface Incident {
-  id: number;
+  id: string;
   title: string;
   description?: string;
   image?: string;
   status: IncidentStatus;
   category: string;
-  date: string;
+  created_at: string;
 
   resolutionImage?: string;
   resolutionComment?: string;
@@ -24,36 +25,29 @@ interface Incident {
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './incident-detail.html',
-  styleUrls: ['./incident-detail.css']
+  styleUrls: ['./incident-detail.css'],
 })
 export class IncidentDetailComponent implements OnInit {
-
   constructor(
-  private location: Location,
-  private route: ActivatedRoute
+    private location: Location,
+    private route: ActivatedRoute,
+    private incidentService: IncidentService,
+    private router: Router,
   ) {}
 
-  incident: Incident = {
-    id: 1,
-    title: 'Farola rota',
-    description: 'La farola no funciona desde hace varios días...',
-    status: 'resolved',
-    category: 'iluminacion',
-    date: '2026-05-01',
-
-    resolutionImage: 'https://via.placeholder.com/400x200',
-    resolutionComment: 'Se ha sustituido la bombilla y revisado la instalación.'
-  };
-
-  reopenComment: string = '';
+  incident = signal<Incident | null>(null);
+  loading = signal(true);
+  reopenComment = '';
 
   getColor(status: IncidentStatus): string {
-    switch (status) {
-      case 'reported': return '#ef4444';
-      case 'assigned': return '#f59e0b';
-      case 'in_progress': return '#3b82f6';
-      case 'resolved': return '#10b981';
-    }
+    const colors = {
+      reported: '#ef4444',
+      assigned: '#f59e0b',
+      in_progress: '#3b82f6',
+      resolved: '#10b981',
+      closed: '#6b7280',
+    };
+    return colors[status] || '#9ca3af';
   }
 
   goBack() {
@@ -61,54 +55,70 @@ export class IncidentDetailComponent implements OnInit {
   }
 
   reopen() {
-    if (!this.reopenComment.trim()) return;
+    if (!this.reopenComment.trim() || !this.incident()) return;
 
-    this.incident.status = 'reported';
+    this.incident.update((current) => {
+      if (current) {
+        return { ...current, status: 'reported' as IncidentStatus };
+      }
+      return null;
+    });
+
     console.log('Reabierta:', this.reopenComment);
   }
 
-  delete() {
-    if (confirm('¿Eliminar incidencia?')) {
+  async delete() {
+    const currentIncident = this.incident();
+
+    if (!currentIncident) return;
+
+    const confirmed = confirm('¿Eliminar incidencia? Esta acción no se puede deshacer.');
+
+    if (!confirmed) return;
+
+    try {
+      await this.incidentService.deleteIncident(currentIncident.id);
+
       console.log('Incidencia eliminada');
+
+      // Navegación al historial al borrar una incidencia
+      this.router.navigate(['/history']);
+    } catch (error) {
+      console.error('Error al eliminar:', error);
+      alert('No se pudo eliminar la incidencia');
     }
   }
 
-  ngOnInit() {
-  const id = Number(this.route.snapshot.paramMap.get('id'));
-  this.loadIncident(id);
+  async ngOnInit() {
+    const id = this.route.snapshot.paramMap.get('id');
+    if (!id) return;
+    await this.loadIncident(id);
   }
 
-  loadIncident(id: number) {
+  //TODO poner función que traduza las etiquetas literales de la clasificación
+  async loadIncident(id: string) {
+    this.loading.set(true);
 
-  //MOCK INCIDENTS
-  const mockData: Incident[] = [
-  {
-    id: 1,
-    title: 'Farola rota',
-    description: 'No funciona desde hace días...',
-    status: 'resolved',
-    category: 'iluminacion',
-    date: '2026-05-01',
-    resolutionImage: 'https://via.placeholder.com/400x200',
-    resolutionComment: 'Reparada correctamente'
-  },
-  {
-    id: 2,
-    title: 'Bache en la calle',
-    description: 'Es bastante grande',
-    status: 'in_progress',
-    category: 'calzada',
-    date: '2026-04-28'
+    const data = await this.incidentService.getIncidentById(id);
+
+    if (!data) {
+      console.error('Incidencia no encontrada');
+      this.loading.set(false);
+      return;
+    }
+
+    this.incident.set({
+      ...data,
+
+      // imagen subida por usuario
+      image: data.incident_images?.[0]?.image_url ?? null,
+
+      // imagen de resolución técnico
+      resolutionImage: data.resolutions?.[0]?.resolution_image ?? null,
+
+      resolutionComment: data.resolutions?.[0]?.resolution_comment ?? null,
+    });
+
+    this.loading.set(false);
   }
-];
-
-  const found = mockData.find(i => i.id === id);
-
-  if (found) {
-    this.incident = found;
-  } else {
-    console.error('Incidencia no encontrada');
-  }
-}
-
 }

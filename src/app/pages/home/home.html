@@ -1,44 +1,53 @@
 <div class="map-container">
   <div id="map"></div>
 
-  <!-- ☰ Menú -->
-  <button 
-  class="menu-btn" 
-  (click)="toggleDrawer()"
-  [class.open]="drawerOpen"
->
-  ☰
-</button>
-
-  <!-- Drawer lateral -->
-  <div class="side-drawer" [class.open]="drawerOpen">
-    <p>Perfil</p>
-    <p>Ajustes</p>
-    <p (click)="goToHistory()">Mis incidencias</p>
-    <p>Logout</p>
+  <div *ngIf="loading()" class="map-loading-overlay">
+    <div class="spinner"></div>
+    <p>Localizando y cargando incidencias...</p>
   </div>
 
-    <!-- Bottom sheet -->
-    <div #sheet class="bottom-sheet">
-    <div class="handle" (click)="bottomOpen ? closeSheet() : openSheet()"></div>
-
-    <div class="content">
-        <div class="sheet-header">
-            <span class="icon">🔔</span>
-             <h3>Notificaciones</h3>
-        </div>
-        <div class="notification">Elemento 1</div>
-        <div class="notification">Elemento 2</div>
-        <div class="notification">Elemento 3</div>
-        <div class="notification">Elemento 4</div>
-        <div class="notification">Elemento 5</div>
-        <div class="notification">Elemento 6</div>
-    </div>
-    </div>
-
-  <!-- Botón + -->
-  <button class="new-btn" (click)="goToNewIncident()" [class.with-sheet]="bottomOpen">
-  + Nuevo
+  <button 
+    class="menu-btn" 
+    (click)="toggleDrawer()"
+    [class.open]="drawerOpen"
+  >
+    {{ drawerOpen ? '✕' : '☰' }}
   </button>
 
+  <div class="side-drawer" [class.open]="drawerOpen">
+    <div class="drawer-header">
+      <h3>Menú</h3>
+    </div>
+    <nav>
+      <p (click)="goToProfile()">👤 Perfil</p>
+      <p (click)="goToHistory()">📋 Mis incidencias</p>
+    </nav>
+  </div>
+
+  <div #sheet class="bottom-sheet" [class.is-open]="bottomOpen">
+    <div class="handle" (click)="bottomOpen ? closeSheet() : openSheet()">
+      <div class="handle-bar"></div>
+    </div>
+
+    <div class="content">
+      <div class="sheet-header">
+        <span class="icon">🔔</span>
+        <h3>Notificaciones</h3>
+      </div>
+      
+      <div class="notification-list">
+        <div class="notification">Bienvenido al mapa de incidencias</div>
+        <div class="notification">Pulsa en un marcador para ver detalles</div>
+        <div class="notification">Usa el botón + para reportar algo</div>
+      </div>
+    </div>
+  </div>
+
+  <button 
+    class="new-btn" 
+    (click)="goToNewIncident()" 
+    [class.with-sheet]="bottomOpen"
+  >
+    <span class="plus-icon">+</span> Nuevo
+  </button>
 </div>

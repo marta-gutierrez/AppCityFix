@@ -6,6 +6,7 @@ import { Router } from '@angular/router';
 import { NgZone } from '@angular/core';
 import { ChangeDetectorRef } from '@angular/core';
 import { AiService } from '../../services/ai.service';
+import { IncidentService } from '../../services/incident.service';
 
 @Component({
   selector: 'app-new-incident',
@@ -25,7 +26,8 @@ export class NewIncidentComponent {
     private location: Location,
     private ngZone: NgZone,
     private cdr: ChangeDetectorRef,
-    private ai: AiService
+    private ai: AiService,
+    private incidentService: IncidentService
   ) {
     this.form = this.fb.group({
       title: ['', [Validators.required, Validators.maxLength(50)]],
@@ -61,6 +63,7 @@ async onFileSelected(event: any) {
   reader.readAsDataURL(file);
 }
 
+//TODO revisar problemas de consumo de memoria alto, mirar https://github.com/tensorflow/tfjs-node
 autoAssignCategory(predictions: any[]) {
   const labels = predictions.map(p => p.className.toLowerCase());
 
@@ -87,20 +90,61 @@ autoAssignCategory(predictions: any[]) {
   else if (labels.some(l => l.includes('traffic light'))) {
     this.form.patchValue({ category: 'semaforos' });
   }
-
+// Se hacen ajustes en los tipos de etiqueta para cada clasificación en base a objetos que la IA de TensorFlow típicamente confunde con otros (ej. árbol -> rapeseed)
 }
 
 goBack() {
     this.location.back();
 }
 
-submit() {
+async submit() {
   if (this.form.invalid) {
     this.form.markAllAsTouched();
     return;
   }
 
-  console.log(this.form.value);
+  try {
+    // Se obtiene ubicación en este momento para situar el marcador en el mapa
+    const position = await this.getCurrentLocation();
+    
+    const latitude = position.coords.latitude;
+    const longitude = position.coords.longitude;
+
+    // La ubicación se establece por separado ya que no forma parte del formulario
+    const incidentData = {
+      ...this.form.value,
+      latitude,
+      longitude
+    };
+
+    console.log('Enviando incidencia con coordenadas:', incidentData);
+
+    await this.incidentService.createIncident(incidentData);
+
+    alert('Incidencia creada correctamente');
+    this.router.navigate(['/history']);
+
+  } catch (error) {
+    console.error('Error al crear incidencia:', error);
+    alert('Error: Asegúrate de que los permisos de ubicación estén activados.');
+  }
+}
+
+private getCurrentLocation():
+Promise<GeolocationPosition> {
+
+  return new Promise(
+    (resolve, reject) => {
+
+      navigator.geolocation.getCurrentPosition(
+        resolve,
+        reject,
+        {
+          enableHighAccuracy: true
+        }
+      );
+    }
+  );
 }
 
 get formValid(): boolean {
