@@ -1,10 +1,8 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core'; // Usamos una signal para el estado de carga
 import { FormsModule } from '@angular/forms';
 import { CommonModule, Location } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { NgZone } from '@angular/core';
-import { ChangeDetectorRef } from '@angular/core';
 import { AiService } from '../../services/ai.service';
 import { IncidentService } from '../../services/incident.service';
 
@@ -19,13 +17,12 @@ export class NewIncidentComponent {
 
   form: any;
   imagePreview: string | null = null;
+  loadingAi = signal(false); // Signal para deshabilitar la UI mientras el LLM "piensa"
 
   constructor(
     private fb: FormBuilder,
     private router: Router,
     private location: Location,
-    private ngZone: NgZone,
-    private cdr: ChangeDetectorRef,
     private ai: AiService,
     private incidentService: IncidentService
   ) {
@@ -33,121 +30,91 @@ export class NewIncidentComponent {
       title: ['', [Validators.required, Validators.maxLength(50)]],
       description: ['', [Validators.maxLength(300)]],
       category: ['', [Validators.required]],
+      priority: ['', [Validators.required]], 
       image: [null, [Validators.required]]
     });
   }
 
-async onFileSelected(event: any) {
-  const file = event.target.files[0];
-  if (!file) return;
+  async onFileSelected(event: any) {
+    const file = event.target.files[0];
+    if (!file) return;
 
-  this.form.patchValue({ image: file });
+    this.form.patchValue({ image: file });
 
-  const reader = new FileReader();
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const base64 = reader.result as string;
+      this.imagePreview = base64;
 
-  reader.onload = () => {
-    const base64 = reader.result as string;
-    this.imagePreview = base64;
+      // Activamos el estado de carga para bloquear el formulario mientras el LLM procesa
+      this.loadingAi.set(true);
 
-    const img = new Image();
-    img.src = base64;
+      try {
+        // Llamamos a Gemini pasando el base64 y el tipo de archivo (ej. 'image/jpeg')
+        const aiAnalysis = await this.ai.analyzeIncidentImage(base64, file.type);
+        console.log('Análisis de Gemini recibido:', aiAnalysis);
 
-    img.onload = async () => {
-      const predictions = await this.ai.classify(img);
-      console.log(predictions);
+        // Autofrenamos y rellenamos TODO el formulario de un solo golpe
+        this.form.patchValue({
+          title: aiAnalysis.title,
+          description: aiAnalysis.description,
+          category: aiAnalysis.category,
+          priority: aiAnalysis.priority
+        });
 
-      this.autoAssignCategory(predictions);
-    };
-  };
-
-  reader.readAsDataURL(file);
-}
-
-//TODO revisar problemas de consumo de memoria alto, mirar https://github.com/tensorflow/tfjs-node
-autoAssignCategory(predictions: any[]) {
-  const labels = predictions.map(p => p.className.toLowerCase());
-
-  if (labels.some(l => l.includes('streetlight') || l.includes('lamp') || l.includes('pole'))) {
-    this.form.patchValue({ category: 'iluminacion' });
-  }
-
-  else if (labels.some(l => l.includes('road') || l.includes('pothole') || l.includes('car'))) {
-    this.form.patchValue({ category: 'calzada' });
-  }
-
-  else if (labels.some(l => l.includes('sign'))) {
-    this.form.patchValue({ category: 'senalizacion' });
-  }
-
-  else if (labels.some(l => l.includes('tree') || l.includes('rapeseed'))) {
-    this.form.patchValue({ category: 'zonas_verdes' });
-  }
-
-  else if (labels.some(l => l.includes('bench') || l.includes('park bench'))) {
-    this.form.patchValue({ category: 'mobiliario' });
-  }
-
-  else if (labels.some(l => l.includes('traffic light'))) {
-    this.form.patchValue({ category: 'semaforos' });
-  }
-// Se hacen ajustes en los tipos de etiqueta para cada clasificación en base a objetos que la IA de TensorFlow típicamente confunde con otros (ej. árbol -> rapeseed)
-}
-
-goBack() {
-    this.location.back();
-}
-
-async submit() {
-  if (this.form.invalid) {
-    this.form.markAllAsTouched();
-    return;
-  }
-
-  try {
-    // Se obtiene ubicación en este momento para situar el marcador en el mapa
-    const position = await this.getCurrentLocation();
-    
-    const latitude = position.coords.latitude;
-    const longitude = position.coords.longitude;
-
-    // La ubicación se establece por separado ya que no forma parte del formulario
-    const incidentData = {
-      ...this.form.value,
-      latitude,
-      longitude
+      } catch (error) {
+        console.error('Error en el análisis de Gemini:', error);
+        alert('No se pudo auto-rellenar la información de la imagen.');
+      } finally {
+        this.loadingAi.set(false);
+      }
     };
 
-    console.log('Enviando incidencia con coordenadas:', incidentData);
-
-    await this.incidentService.createIncident(incidentData);
-
-    alert('Incidencia creada correctamente');
-    this.router.navigate(['/history']);
-
-  } catch (error) {
-    console.error('Error al crear incidencia:', error);
-    alert('Error: Asegúrate de que los permisos de ubicación estén activados.');
+    reader.readAsDataURL(file);
   }
-}
 
-private getCurrentLocation():
-Promise<GeolocationPosition> {
-
-  return new Promise(
-    (resolve, reject) => {
-
-      navigator.geolocation.getCurrentPosition(
-        resolve,
-        reject,
-        {
-          enableHighAccuracy: true
-        }
-      );
+  async submit() {
+    if (this.form.invalid || this.loadingAi()) {
+      this.form.markAllAsTouched();
+      return;
     }
-  );
-}
 
-get formValid(): boolean {
-  return this.form.valid && this.form.get('image')?.value !== null;
-}
+    try {
+      const position = await this.getCurrentLocation();
+      const latitude = position.coords.latitude;
+      const longitude = position.coords.longitude;
+
+      const incidentData = {
+        ...this.form.value,
+        latitude,
+        longitude
+      };
+
+      console.log('Enviando incidencia completa:', incidentData);
+      await this.incidentService.createIncident(incidentData);
+
+      alert('Incidencia creada correctamente');
+      this.router.navigate(['/history']);
+
+    } catch (error) {
+      console.error('Error al crear incidencia:', error);
+      alert('Error: Asegúrate de que los permisos de ubicación estén activados.');
+    }
+  }
+
+  private getCurrentLocation(): Promise<GeolocationPosition> {
+    return new Promise((resolve, reject) => {
+      navigator.geolocation.getCurrentPosition(resolve, reject, {
+        enableHighAccuracy: true
+      });
+    });
+  }
+
+  goBack() {
+    this.location.back();
+  }
+
+  get formValid(): boolean {
+    return this.form.valid && this.form.get('image')?.value !== null && !this.loadingAi();
+  }
 }

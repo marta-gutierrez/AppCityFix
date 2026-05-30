@@ -24,32 +24,18 @@ export class LoginComponent {
 
 
 async onSubmit() {
-
-  if (this.loginForm.invalid) return;
-
-  this.loading = true;
-
-  const { email, password } =
-    this.loginForm.value;
-
-  try {
-
-    const user =
-      await this.authService.signIn(
-        email,
-        password
-      );
-
-    console.log('Usuario logueado:', user);
-
-    this.router.navigate(['/home']);
-
-  } catch (error: any) {
-
-    console.error(error.message);
-
-  } finally {
-    this.loading = false;
+  if (this.loginForm.valid) {
+    try {
+      const { email, password } = this.loginForm.value;
+      
+      // El servicio valida las credenciales, guarda el token y redirige al panel correcto
+      await this.authService.signIn(email, password);
+      
+      
+    } catch (error) {
+      console.error('Error en el login:', error);
+      // Aquí puedes gestionar tu alerta visual de "Credenciales incorrectas"
+    }
   }
 }
 
@@ -60,7 +46,4 @@ async loginWithGoogle() {
   goToRegister() {
   this.router.navigate(['/register']);}
 
-  goToMain() {
-    this.router.navigate(['/home']);
-  }
 }

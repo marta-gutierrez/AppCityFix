@@ -14,6 +14,87 @@ html, body, app-root {
   height: 100%;
   width: 100%;
 }
+
+.floating-header {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  right: 16px;
+  z-index: 999;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px); /* Efecto cristal moderno */
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(226, 232, 240, 0.8);
+  border-radius: 16px;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -4px rgba(0, 0, 0, 0.05);
+}
+
+.brand-zone {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.brand-logo {
+  font-size: 1.2rem;
+}
+
+.brand-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.header-btn {
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s;
+}
+
+.header-btn:hover {
+  background: #e2e8f0;
+}
+
+.profile-avatar {
+  width: 36px;
+  height: 36px;
+  background: linear-gradient(135deg, #6366f1, #4f46e5);
+  border: none;
+  border-radius: 50%;
+  color: white;
+  font-size: 1.1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.2);
+  transition: transform 0.2s;
+}
+
+.profile-avatar:hover {
+  transform: scale(1.05);
+}
+
 /* POPUP */
 .custom-popup {
   display: flex;
@@ -126,8 +207,60 @@ html, body, app-root {
   margin-bottom: 12px;
 }
 
-.sheet-header .icon {
+/* 🆕 El contenedor padre que alinea el texto y el icono en la misma línea */
+.notification-header-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px; /* Espacio de separación entre la palabra 'Notificaciones' y la campana */
+  cursor: pointer;
+  padding: 6px 10px;
+  border-radius: 8px;
+  transition: background 0.2s;
+}
+
+/* 🆕 Estilo para el texto del título */
+.trigger-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #2d3748;
+  user-select: none; /* Evita que se seleccione el texto sin querer al hacer clic rápido */
+}
+
+/* Mantenemos tu contenedor de la campana intacto y aislado */
+.notification-icon-container {
+  position: relative;
+  display: inline-block;
+  padding: 2px;
+}
+
+.bell-icon {
   font-size: 20px;
+  display: block;
+}
+
+/* El globo rojo se posiciona de forma absoluta respecto a la campana, SIN molestar al texto */
+.badge-count {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  background-color: #e53e3e;
+  color: white;
+  font-size: 10px;
+  font-weight: bold;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #ffffff; 
+  animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+@keyframes popIn {
+  0% { transform: scale(0); }
+  100% { transform: scale(1); }
 }
 
 .sheet-header h3 {
@@ -143,19 +276,84 @@ html, body, app-root {
   flex: 1;
 }
 
-.notification {
-  padding: 12px 0;
-  border-bottom: 1px solid #eee;
+/* Contenedor individual de la notificación */
+.notification-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 16px; /* Un poco más de espacio para respirar */
+  border-bottom: 1px solid #f0f0f0;
   cursor: pointer;
-  transition: background 0.2s;
+  transition: all 0.2s ease-in-out;
+  position: relative;
+  background: #ffffff;
 }
 
-.notification:last-child {
+.notification-item:last-child {
   border-bottom: none;
 }
 
-.notification:hover {
-  background: #f9f9f9;
+/* Efecto Hover */
+.notification-item:hover {
+  background: #f7fafc;
+}
+
+/* 🔵 Estilo cuando la notificación NO está leída */
+.notification-item.unread {
+  background: #f0f7ff; /* Un sutil fondo azulado */
+}
+
+.notification-item.unread:hover {
+  background: #e6f2ff;
+}
+
+/* Bloque de texto interior */
+.notif-content {
+  display: flex;
+  flex-direction: column;
+  gap: 4px; /* Separación fija entre título, mensaje y fecha */
+  padding-right: 12px; /* Espacio para que el texto no pise el punto de no leído */
+  flex: 1;
+}
+
+/* Título de la notificación */
+.notif-content h5 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: #2d3748;
+}
+
+/* Si no está leída, ponemos el título en negrita */
+.notification-item.unread .notif-content h5 {
+  font-weight: 600;
+  color: #1a202c;
+}
+
+/* Cuerpo del mensaje */
+.notif-content p {
+  margin: 0;
+  font-size: 13px;
+  color: #718096;
+  line-height: 1.4;
+}
+
+/* Fecha y hora */
+.notif-time {
+  font-size: 11px;
+  color: #a0aec0;
+  margin-top: 2px;
+  font-weight: 400;
+}
+
+/* 🔴 El punto indicador de "No Leído" */
+.unread-dot {
+  width: 8px;
+  height: 8px;
+  background-color: #3182ce; /* Azul corporativo o rojo #e53e3e, el que prefieras */
+  border-radius: 50%;
+  margin-top: 6px; /* Lo alinea visualmente con la primera línea del título */
+  flex-shrink: 0; /* Evita que el punto se deforme si el texto es muy largo */
 }
 
 /* BOTÓN NUEVO */

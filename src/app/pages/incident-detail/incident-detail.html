@@ -1,57 +1,123 @@
 <div *ngIf="loading()" class="loading-overlay">
-  <p>Cargando detalles...</p>
+  <div class="spinner"></div>
+  <p>Cargando detalles de la incidencia...</p>
 </div>
 
 <div *ngIf="!loading() && incident() as item">
   <div class="page">
-    <div class="header">
-      <button class="back-btn" (click)="goBack()">←</button>
-      <h2>Detalle incidencia</h2>
-    </div>
+    <header class="header">
+      <button class="back-btn" (click)="goBack()" aria-label="Volver atrás">
+        <span class="icon">←</span>
+      </button>
+      <h2>Detalle de incidencia</h2>
+    </header>
 
     <div class="content">
-      <div class="section">
-        <h3>{{ item.title }}</h3>
-        <div *ngIf="incident()?.image">
-          <img *ngIf="incident()?.image" [src]="incident()?.image" class="incident-image" />
+      <div class="detail-card">
+        <div class="card-header">
+          <span class="category-tag">📁 {{ item.category }}</span>
+          <div class="status-indicator">
+            <span class="status-dot" [style.background]="getColor(item.status)"></span>
+            <span class="status-text">{{ item.status }}</span>
+          </div>
         </div>
 
-        <p class="desc">
-          {{ item.description }}
-        </p>
+        <h3 class="incident-title">{{ item.title }}</h3>
+        <div
+          class="technician-alert-box"
+          *ngIf="
+            isTechnician() &&
+            (incident()?.status === 'assigned' || incident()?.status === 'in_progress') &&
+            reopenFeedback()
+          "
+        >
+          <div class="alert-header">
+            <span class="alert-icon">⚠️</span>
+            <div>
+              <h4>Trabajo Rechazado por el Usuario</h4>
+              <p class="alert-date">
+                Fecha del rechazo: {{ reopenFeedback().created_at | date: 'dd/MM/yyyy HH:mm' }}
+              </p>
+            </div>
+          </div>
+          <div class="alert-body">
+            <p class="feedback-label">Motivo de la reapertura indicado por el ciudadano:</p>
+            <blockquote class="feedback-text">"{{ reopenFeedback().comment }}"</blockquote>
+            <p class="instruction-note">
+              Por favor, subsane el problema técnico reportado y vuelva a subir la evidencia de
+              resolución.
+            </p>
+          </div>
+        </div>
 
-        <div class="meta">
-          <span class="category">{{ item.category }}</span>
-          <div class="status-dot" [style.background]="getColor(item.status)"></div>
+        <div class="image-wrapper" *ngIf="item.image">
+          <img [src]="item.image" class="incident-image" alt="Evidencia de la incidencia" />
+        </div>
+
+        <div class="description-block">
+          <h4>Descripción ciudadana</h4>
+          <p class="desc">{{ item.description || 'Sin descripción adicional.' }}</p>
         </div>
       </div>
 
-      <div *ngIf="incident()?.status === 'resolved' && incident()?.resolutionImage">
-        <h3>Resolución</h3>
+      <div class="detail-card resolution-card" *ngIf="item.status === 'resolved'">
+        <div class="resolution-header">
+          <span class="success-icon">✅</span>
+          <h3>Resolución Técnica</h3>
+        </div>
 
-        <img [src]="incident()?.resolutionImage" class="resolution-image" />
+        <div class="image-wrapper" *ngIf="item.resolutionImage">
+          <img
+            [src]="item.resolutionImage"
+            class="resolution-image"
+            alt="Evidencia de la resolución"
+          />
+        </div>
 
-        <p>
-          {{ incident()?.resolutionComment }}
-        </p>
+        <div class="description-block">
+          <h4>Comentarios del operario</h4>
+          <p class="desc resolution-text">
+            {{
+              item.resolutionComment ||
+                'La incidencia ha sido solventada por los servicios municipales.'
+            }}
+          </p>
+        </div>
       </div>
 
-      <div *ngIf="item.status === 'resolved'" class="section">
-        <h4>¿No estás satisfecho?</h4>
+      <div class="detail-card reopen-card" *ngIf="item.status === 'resolved'">
+        <div class="reopen-header">
+          <h4>¿El problema persiste?</h4>
+          <p class="sub-text">
+            Si consideras que la avería no se ha reparado correctamente, puedes solicitar una
+            revisión.
+          </p>
+        </div>
 
-        <textarea [(ngModel)]="reopenComment" placeholder="Explica por qué..."></textarea>
+        <div class="form-group">
+          <textarea
+            [(ngModel)]="reopenComment"
+            rows="3"
+            placeholder="Explica detalladamente el motivo..."
+          >
+          </textarea>
+        </div>
 
-        <button class="reopen-btn" (click)="reopen()">Reabrir incidencia</button>
+        <button class="reopen-btn" (click)="reopen()" [disabled]="!reopenComment.trim()">
+          Reabrir incidencia
+        </button>
       </div>
     </div>
 
-    <div class="actions">
-      <button class="delete-btn" (click)="delete()">Eliminar</button>
-    </div>
+    <footer class="actions">
+      <button class="delete-btn" (click)="delete()">Eliminar reporte</button>
+    </footer>
   </div>
 </div>
 
-<div *ngIf="!loading() && !incident()" class="error-msg">
-  <p>No se pudo cargar la información de la incidencia.</p>
-  <button (click)="goBack()">Volver</button>
+<div *ngIf="!loading() && !incident()" class="error-container">
+  <div class="error-icon">⚠️</div>
+  <h3>Error de sincronización</h3>
+  <p>No se pudo recuperar la información de este reporte desde el servidor.</p>
+  <button class="error-fallback-btn" (click)="goBack()">Volver al listado</button>
 </div>

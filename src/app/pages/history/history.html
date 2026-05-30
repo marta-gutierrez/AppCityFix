@@ -1,12 +1,12 @@
 <div class="page">
 
-  <!-- HEADER -->
-  <div class="header">
-    <button class="back-btn" (click)="goBack()">←</button>
+  <header class="header">
+    <button class="back-btn" (click)="goBack()" aria-label="Volver al mapa">
+      <span class="icon">←</span>
+    </button>
     <h2>Mis incidencias</h2>
-  </div>
+  </header>
 
-  <!-- LISTA -->
   <div class="list">
 
     <div 
@@ -14,26 +14,28 @@
       *ngFor="let incident of incidents()"
       (click)="goToDetail(incident.id)"
     >
-      <div class="text">
-        <div class="title">{{ incident.title }}</div>
-        <!--{{ incident.created_at | date:'dd/MM/yyyy' }}-->
-        <div class="desc">
-          {{ (incident.description || 'Sin descripción') | slice:0:50 }}
+      <div class="text-content">
+        <div class="item-title">{{ incident.title }}</div>
+        
+        <div class="item-desc">
+          {{ incident.description || 'Sin descripción adicional' }}
         </div>
       </div>
 
-      <div 
-        class="status-dot"
-        [style.background]="getColor(incident.status)"
-      ></div>
+      <div class="status-wrapper">
+        <div 
+          class="status-dot"
+          [style.background]="getColor(incident.status)"
+          [attr.title]="incident.status"
+        ></div>
+      </div>
     </div>
 
-<div
-  *ngIf="!loading && incidents.length === 0"
-  class="empty-state"
->
-  <p>Aún no has reportado incidencias</p>
-</div>
+    <div *ngIf="incidents().length === 0" class="empty-state">
+      <div class="empty-icon">📝</div>
+      <h3>Historial vacío</h3>
+      <p>Aún no has reportado ninguna incidencia en el municipio.</p>
+    </div>
 
   </div>
 

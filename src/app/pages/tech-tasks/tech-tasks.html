@@ -1,0 +1,143 @@
+<app-tech-nav></app-tech-nav>
+
+<div class="tech-container">
+  <header class="tech-header">
+    <h2>🛠️ Panel Técnico</h2>
+    <p>Gestión de incidencias asignadas</p>
+  </header>
+
+  <div class="filter-tabs">
+    <button [class.active]="currentFilter() === 'assigned'" (click)="currentFilter.set('assigned')">
+      Asignadas ({{ allTasks().filter((t) => t.status === 'assigned').length }})
+    </button>
+    <button
+      [class.active]="currentFilter() === 'in_progress'"
+      (click)="currentFilter.set('in_progress')"
+    >
+      En Curso ({{ allTasks().filter((t) => t.status === 'in_progress').length }})
+    </button>
+  </div>
+
+  <div *ngIf="loading()" class="spinner">Cargando tareas...</div>
+
+  <div class="tasks-list" *ngIf="!loading()">
+    <div *ngIf="filteredTasks().length === 0" class="no-tasks">
+      No tienes tareas en esta sección.
+    </div>
+
+    <div
+      *ngFor="let task of filteredTasks()"
+      class="task-card"
+      [attr.data-priority]="task.priority"
+    >
+      <div class="card-top">
+        <span class="task-id">#{{ task.id.substring(0, 8) }}</span>
+        <span class="priority-badge" [ngClass]="task.priority">
+          {{ task.priority | uppercase }}
+        </span>
+      </div>
+
+      <div class="card-body">
+        <img
+          *ngIf="task.incident_images?.[0]?.image_url"
+          [src]="task.incident_images[0].image_url"
+          class="task-thumb"
+        />
+
+        <div class="task-info">
+          <h3>{{ task.title }}</h3>
+          <span class="category-tag">📁 {{ task.category }}</span>
+          <p class="task-date">🕒 Asignada: {{ task.created_at | date: 'dd/MM HH:mm' }}</p>
+        </div>
+      </div>
+
+      <div class="card-actions">
+        <button
+          *ngIf="task.status === 'assigned'"
+          class="btn-start"
+          (click)="updateStatus(task.id, 'in_progress')"
+        >
+          ⚙️ Iniciar Tarea
+        </button>
+
+        <button
+          *ngIf="task.status === 'in_progress'"
+          class="btn-resolve"
+          (click)="updateStatus(task.id, 'resolved')"
+        >
+          ✅ Marcar Resuelta
+        </button>
+        <div class="modal-overlay" *ngIf="isModalOpen()">
+          <div class="modal-card">
+            <div class="modal-header">
+              <h3>📋 Evidencia de resolución</h3>
+              <button class="close-x-btn" (click)="closeResolutionModal()">✕</button>
+            </div>
+
+            <div class="modal-body">
+              <p class="modal-instruction">
+                Para cerrar esta incidencia es obligatorio aportar un comentario técnico y una foto
+                del trabajo finalizado.
+              </p>
+
+              <div class="form-group">
+                <label>Foto del desperfecto reparado <span class="required">*</span></label>
+                <div
+                  class="file-dropzone"
+                  (click)="fileInput.click()"
+                  [class.has-image]="imagePreview()"
+                >
+                  <input
+                    #fileInput
+                    type="file"
+                    accept="image/*"
+                    (change)="onFileSelected($event)"
+                    style="display: none"
+                  />
+
+                  <div class="dropzone-content" *ngIf="!imagePreview()">
+                    <span class="upload-icon">📸</span>
+                    <p class="main-text">Haga clic para fotografiar reparación</p>
+                  </div>
+
+                  <div class="image-preview" *ngIf="imagePreview()">
+                    <img [src]="imagePreview()" alt="Evidencia técnica" />
+                    <div class="change-photo-badge">Cambiar foto</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="modalComment"
+                  >Informe o comentarios del operario <span class="required">*</span></label
+                >
+                <textarea
+                  id="modalComment"
+                  [ngModel]="resolutionComment()"
+                  (ngModelChange)="resolutionComment.set($event)"
+                  rows="3"
+                  placeholder="Ej: Se ha procedido a sustituir la luminaria LED fundida y revisado el cableado de la manzana..."
+                >
+                </textarea>
+              </div>
+            </div>
+
+            <div class="modal-footer">
+              <button class="cancel-btn" (click)="closeResolutionModal()">Cancelar</button>
+
+              <button
+                class="confirm-btn"
+                (click)="submitResolution()"
+                [disabled]="!resolutionComment().trim() || !imagePreview()"
+              >
+                Finalizar tarea
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn-detail" (click)="goToDetail(task.id)">🔍 Detalles</button>
+      </div>
+    </div>
+  </div>
+</div>

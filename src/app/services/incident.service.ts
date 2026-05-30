@@ -1,183 +1,153 @@
 import { Injectable } from '@angular/core';
-import { SupabaseService } from './supabase.service';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
+
+export interface IncidentAnalytics {
+  latitude: number;
+  longitude: number;
+  status: string;
+  priority: 'high' | 'medium' | 'low'; // Ponderación de calor
+}
 
 @Injectable({
   providedIn: 'root',
 })
 export class IncidentService {
-  constructor(private supabaseService: SupabaseService) {}
+  private apiUrl = 'http://localhost:3000/api/incidents';
 
-  async getAllIncidents() {
-    const { data, error } = await this.supabaseService.supabase
-    .from('incidents')
-    .select(`
-      *,
-      incident_images(*)
-    `);
+  constructor(private http: HttpClient) {}
 
-  if (error) throw error;
-  return data;
-}
-
-  async getIncidentById(id: string) {
-
-  const { data, error } =
-    await this.supabaseService
-      .supabase
-      .from('incidents')
-      .select(`
-        *,
-        incident_images(*),
-        resolutions(*)
-      `)
-      .eq('id', id)
-      .single();
-
-  if (error) {
-    console.error(error);
-    return null;
+  // Helper privado para construir las cabeceras con el token guardado en el login
+  private getAuthHeaders(): HttpHeaders {
+    const token = localStorage.getItem('sb_token');
+    return new HttpHeaders().set('Authorization', `Bearer ${token || ''}`);
   }
 
-  return data;
-}
+  async getAllIncidents(): Promise<any[]> {
+    const response$ = this.http.get<any[]>(this.apiUrl);
+    return await firstValueFrom(response$);
+  }
 
-  async deleteIncident(id: string) {
-    const { error } = await this.supabaseService.supabase.from('incidents').delete().eq('id', id);
+  async getIncidentById(id: string): Promise<any> {
+    try {
+      const response$ = this.http.get<any>(`${this.apiUrl}/detail/${id}`);
+      return await firstValueFrom(response$);
+    } catch (error) {
+      console.error(error);
+      return null;
+    }
+  }
 
-    if (error) {
+  async deleteIncident(id: string): Promise<void> {
+    const headers = this.getAuthHeaders();
+    const response$ = this.http.delete<void>(`${this.apiUrl}/${id}`, { headers });
+    await firstValueFrom(response$);
+  }
+
+  async createIncident(formData: any): Promise<any> {
+    const headers = this.getAuthHeaders();
+    
+    // Al llevar una imagen de tipo binario (File), construimos un objeto multipart FormData
+    const body = new FormData();
+    body.append('title', formData.title);
+    body.append('description', formData.description);
+    body.append('category', formData.category);
+    body.append('latitude', formData.latitude.toString());
+    body.append('longitude', formData.longitude.toString());
+    body.append('priority', formData.priority || 'media');
+    
+    if (formData.image) {
+      body.append('image', formData.image, formData.image.name);
+    }
+
+    const response$ = this.http.post<any>(this.apiUrl, body, { headers });
+    return await firstValueFrom(response$);
+  }
+
+  async getUserIncidents(): Promise<any[]> {
+    const headers = this.getAuthHeaders();
+    try {
+      const response$ = this.http.get<any[]>(`${this.apiUrl}/user`, { headers });
+      return await firstValueFrom(response$);
+    } catch (error) {
+      console.error(error);
+      return [];
+    }
+  }
+
+  async getUserStats(): Promise<any> {
+    const headers = this.getAuthHeaders();
+    try {
+      const response$ = this.http.get<any>(`${this.apiUrl}/user/stats`, { headers });
+      return await firstValueFrom(response$);
+    } catch (error) {
+      console.error(error);
+      return null;
+    }
+  }
+
+  async getTechnicianIncidents(): Promise<any[]> {
+    const headers = this.getAuthHeaders();
+    try {
+      const response$ = this.http.get<any[]>(`${this.apiUrl}/technician`, { headers });
+      return await firstValueFrom(response$);
+    } catch (error) {
       console.error(error);
       throw error;
     }
   }
+  
+  async updateIncidentStatus(
+    incidentId: string, 
+    newStatus: string, 
+    resolutionData?: { comment: string; file: File }
+  ): Promise<void> {
+    const headers = this.getAuthHeaders();
+    
+    try {
+      let body: any;
 
-  async createIncident(formData: any) {
-    const {
-      data: { user },
-    } = await this.supabaseService.supabase.auth.getUser();
-
-    if (!user) {
-      throw new Error('Usuario no autenticado');
-    }
-
-    // Crear incidencia
-    const { data: incident, error: incidentError } = await this.supabaseService.supabase
-      .from('incidents')
-      .insert({
-        user_id: user.id,
-        title: formData.title,
-        description: formData.description,
-        category: formData.category,
-        latitude: formData.latitude,
-        longitude: formData.longitude,
-        status: 'reported',
-        priority: 'medium',
-      })
-      .select()
-      .single();
-
-    if (incidentError) {
-      throw incidentError;
-    }
-
-    // Subir imagen
-    const image = formData.image;
-
-    if (image) {
-      const fileExt = image.name.split('.').pop();
-
-      const fileName = `${incident.id}.${fileExt}`;
-
-      const filePath = `incidents/${fileName}`;
-
-      const { error: uploadError } = await this.supabaseService.supabase.storage
-        .from('incident-images')
-        .upload(filePath, image, {
-          upsert: true,
-        });
-
-      if (uploadError) {
-        throw uploadError;
+      // Si el estado es resuelto y viene la evidencia, construimos un contenedor Multipart FormData
+      if (newStatus === 'resolved' && resolutionData) {
+        body = new FormData();
+        body.append('status', newStatus);
+        body.append('comment', resolutionData.comment);
+        // Adjuntamos el archivo binario capturado por la cámara/galería del operario
+        body.append('image', resolutionData.file, resolutionData.file.name);
+      } else {
+        // Para transiciones rápidas sin adjuntos (ej: 'in_progress'), mandamos un objeto JSON normal
+        body = { status: newStatus };
       }
 
-      // Obtener URL pública
-      const { data: imageData } = this.supabaseService.supabase.storage
-        .from('incident-images')
-        .getPublicUrl(filePath);
-
-      // Guardar referencia en BD
-      const { error: imageError } = await this.supabaseService.supabase
-        .from('incident_images')
-        .insert({
-          incident_id: incident.id,
-          uploaded_by: user.id,
-          image_url: imageData.publicUrl,
-          type: 'report',
-        });
-
-      if (imageError) {
-        throw imageError;
-      }
+      const response$ = this.http.patch<void>(
+        `${this.apiUrl}/${incidentId}/status`, 
+        body, 
+        { headers }
+      );
+      
+      await firstValueFrom(response$);
+    } catch (error) {
+      console.error('Error al actualizar el estado de la incidencia:', error);
+      throw error;
     }
   }
-
-  async getUserIncidents() {
-    const {
-      data: { user },
-    } = await this.supabaseService.supabase.auth.getUser();
-
-    console.log('USER:', user);
-
-    if (!user) {
-      console.log('NO USER');
-      return [];
-    }
-
-    const { data, error } = await this.supabaseService.supabase
-      .from('incidents')
-      .select('*')
-      .eq('user_id', user.id);
-
-    console.log('SUPABASE DATA:', data);
-    console.log('SUPABASE ERROR:', error);
-
-    if (error) {
-      console.error(error);
-      return [];
-    }
-
-    return data ?? [];
+  
+  async getAllIncidentsForAnalytics(): Promise<IncidentAnalytics[]> {
+    return firstValueFrom(this.http.get<IncidentAnalytics[]>(this.apiUrl));
   }
 
-  async getUserStats() {
-    const {
-      data: { user },
-    } = await this.supabaseService.supabase.auth.getUser();
-
-    if (!user) return null;
-
-    const { data, error } = await this.supabaseService.supabase
-      .from('incidents')
-      .select('status')
-      .eq('user_id', user.id);
-
-    if (error) {
-      console.error(error);
-      return null;
+  async reopenIncident(incidentId: string, resolutionId: string, comment: string): Promise<void> {
+    const headers = this.getAuthHeaders();
+    try {
+      const response$ = this.http.post<void>(
+        `${this.apiUrl}/${incidentId}/reopen`,
+        { resolutionId, comment },
+        { headers }
+      );
+      await firstValueFrom(response$);
+    } catch (error) {
+      console.error('Error en el servicio al reabrir incidencia:', error);
+      throw error;
     }
-
-    const reported = data.length;
-
-    const resolved = data.filter((i) => i.status === 'resolved').length;
-
-    const inProgress = data.filter((i) => i.status === 'in_progress').length;
-
-    const open = data.filter((i) => i.status === 'reported' || i.status === 'assigned').length;
-
-    return {
-      reported,
-      resolved,
-      inProgress,
-      open,
-    };
   }
 }

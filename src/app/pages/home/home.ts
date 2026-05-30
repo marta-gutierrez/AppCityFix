@@ -1,5 +1,6 @@
 import {
   Component,
+  OnInit,
   AfterViewInit,
   inject,
   PLATFORM_ID,
@@ -8,6 +9,7 @@ import {
   ElementRef,
   OnDestroy,
   signal,
+  computed
 } from '@angular/core';
 
 import { Router } from '@angular/router';
@@ -15,6 +17,7 @@ import { isPlatformBrowser } from '@angular/common';
 import gsap from 'gsap';
 import { IncidentService } from '../../services/incident.service';
 import { CommonModule, Location } from '@angular/common';
+import { NotificationService } from '../../services/notification.service';
 
 type IncidentStatus = 'reported' | 'assigned' | 'in_progress' | 'resolved';
 
@@ -34,10 +37,11 @@ interface Incident {
   templateUrl: './home.html',
   styleUrls: ['./home.css'],
 })
-export class HomeComponent implements AfterViewInit, OnDestroy {
+export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   constructor(
     @Inject(PLATFORM_ID) private platformId: Object,
     private incidentService: IncidentService,
+    private notificationService: NotificationService,
     private router: Router,
   ) {}
 
@@ -56,6 +60,23 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
   markerLayer: any; // Para agrupar y limpiar marcadores
   L: any; // Referencia a Leaflet
 
+  tutorialNotifications = [
+    { id: 't1', title: '¡Bienvenido a la CityFix!', message: 'Usa el botón "+" inferior para reportar desperfectos en tu ciudad.', is_read: true, type: 'tutorial' },
+    { id: 't2', title: 'Sube una foto', message: 'Aportar una imagen ayuda a los operarios a identificar el problema más rápido.', is_read: true, type: 'tutorial' },
+    { id: 't3', title: 'Controla el progreso', message: 'En este panel verás las alertas cuando un técnico asuma o resuelva tu reporte.', is_read: true, type: 'tutorial' }
+  ];
+
+  // Señal para las notificaciones reales de la base de datos
+  dbNotifications = signal<any[]>([]);
+
+  // Combinamos ambas usando una Signal Computada (Primero las reales nuevas, luego el tutorial)
+  allNotifications = computed(() => {
+    return [...this.dbNotifications(), ...this.tutorialNotifications];
+  });
+
+  // Contador dinámico para el globo rojo del menú si lo necesitas
+  unreadCount = computed(() => this.dbNotifications().filter(n => !n.is_read).length);
+
   async ngAfterViewInit() {
     if (!isPlatformBrowser(this.platformId)) return;
 
@@ -66,6 +87,33 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
     this.initMap(coords);
 
     await this.loadIncidents();
+  }
+
+  async ngOnInit() {
+    await this.loadNotifications();
+  }
+
+  async loadNotifications() {
+    const list = await this.notificationService.getMyNotifications();
+    this.dbNotifications.set(list);
+  }
+
+  // Lógica de clic solicitada: Marcar como leída y saltar al detalle
+  async handleNotificationClick(notification: any) {
+    // Si es del tutorial, no hacemos nada en BD
+    if (notification.type === 'tutorial') return;
+
+    // 1. Marcamos como leída en la base de datos de fondo
+    if (!notification.is_read) {
+      await this.notificationService.markAsRead(notification.id);
+      // Actualizamos la señal local para que desaparezca visualmente el estado de "no leído"
+      this.dbNotifications.update(list => 
+        list.map(n => n.id === notification.id ? { ...n, is_read: true } : n)
+      );
+    }
+
+    // 2. 🚀 Redirección directa a la pantalla de detalle unificada
+    this.router.navigate(['/incident', notification.incident_id]);
   }
 
   ngOnDestroy() {
@@ -98,7 +146,7 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
       attribution: '&copy; OpenStreetMap',
     }).addTo(this.map);
 
-    this.L.control.zoom({ position: 'topright' }).addTo(this.map);
+    //this.L.control.zoom({ position: 'topright' }).addTo(this.map);
 
     // Creación de capa vacía para los marcadores
     this.markerLayer = this.L.layerGroup().addTo(this.map);

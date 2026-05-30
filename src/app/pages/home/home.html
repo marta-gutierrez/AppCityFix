@@ -6,23 +6,32 @@
     <p>Localizando y cargando incidencias...</p>
   </div>
 
-  <button 
-    class="menu-btn" 
-    (click)="toggleDrawer()"
-    [class.open]="drawerOpen"
-  >
-    {{ drawerOpen ? '✕' : '☰' }}
-  </button>
-
-  <div class="side-drawer" [class.open]="drawerOpen">
-    <div class="drawer-header">
-      <h3>Menú</h3>
+  <header class="floating-header">
+    <div class="brand-zone">
+      <span class="brand-logo">🏙️</span>
+      <h1 class="brand-title">CityFix</h1>
     </div>
-    <nav>
-      <p (click)="goToProfile()">👤 Perfil</p>
-      <p (click)="goToHistory()">📋 Mis incidencias</p>
-    </nav>
-  </div>
+
+    <div class="header-actions">
+      <button
+        class="header-btn"
+        (click)="goToHistory()"
+        title="Mis Incidencias"
+        aria-label="Ver mis incidencias"
+      >
+        📋 <span class="btn-text">Mis Reportes</span>
+      </button>
+
+      <button
+        class="profile-avatar"
+        (click)="goToProfile()"
+        title="Mi Perfil"
+        aria-label="Ver perfil"
+      >
+        👤
+      </button>
+    </div>
+  </header>
 
   <div #sheet class="bottom-sheet" [class.is-open]="bottomOpen">
     <div class="handle" (click)="bottomOpen ? closeSheet() : openSheet()">
@@ -30,24 +39,39 @@
     </div>
 
     <div class="content">
-      <div class="sheet-header">
-        <span class="icon">🔔</span>
-        <h3>Notificaciones</h3>
+      <div class="notification-header-trigger">
+        <div class="notification-icon-container">
+          <span class="bell-icon">🔔</span>
+          @if (unreadCount() > 0) {
+            <span class="badge-count">{{ unreadCount() }}</span>
+          }
+        </div>
+
+        <span class="trigger-title">Notificaciones</span>
       </div>
-      
+
       <div class="notification-list">
-        <div class="notification">Bienvenido al mapa de incidencias</div>
-        <div class="notification">Pulsa en un marcador para ver detalles</div>
-        <div class="notification">Usa el botón + para reportar algo</div>
+        @for (notif of allNotifications(); track notif.id) {
+          <div
+            class="notification-item"
+            [class.unread]="!notif.is_read"
+            (click)="handleNotificationClick(notif)"
+          >
+            <div class="notif-content">
+              <h5>{{ notif.title }}</h5>
+              <p>{{ notif.message }}</p>
+              <span class="notif-time" *ngIf="notif.created_at">
+                {{ notif.created_at | date: 'dd/MM HH:mm' }}
+              </span>
+            </div>
+            <div class="unread-dot" *ngIf="!notif.is_read"></div>
+          </div>
+        }
       </div>
     </div>
   </div>
 
-  <button 
-    class="new-btn" 
-    (click)="goToNewIncident()" 
-    [class.with-sheet]="bottomOpen"
-  >
+  <button class="new-btn" (click)="goToNewIncident()" [class.with-sheet]="bottomOpen">
     <span class="plus-icon">+</span> Nuevo
   </button>
 </div>

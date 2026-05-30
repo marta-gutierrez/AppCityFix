@@ -1,62 +1,74 @@
 <div class="page">
 
-  <!-- HEADER -->
-  <div class="header">
-    <button class="back-btn" (click)="goBack()">←</button>
-    <h2>Perfil</h2>
-  </div>
+  <header class="header">
+    <button class="back-btn" (click)="goBack()" aria-label="Volver al mapa">
+      <span class="icon">←</span>
+    </button>
+    <h2>Mi Perfil</h2>
+  </header>
 
   <div class="content">
 
-    <!-- INFO -->
-    <div class="section">
-      <h3>Usuario</h3>
-      <p><strong>Nombre:</strong> {{ user()?.name }}</p>
-      <p><strong>Email:</strong> {{ user()?.email }}</p>
+    <div class="profile-card">
+      <div class="avatar-zone">
+        <div class="avatar-badge">👤</div>
+      </div>
+      <div class="user-info">
+        <h3 class="user-name">{{ user()?.name || 'Ciudadano' }}</h3>
+        <p class="user-email">✉️ {{ user()?.email }}</p>
+      </div>
     </div>
 
-    <!-- STATS -->
     <div class="section">
-      <h3>Actividad</h3>
-
-      <div class="stats">
-        <div class="stat">
-          <span class="num">{{ stats().reported }}</span>
-          <span class="label">Reportadas</span>
+      <h4 class="section-title">Tu impacto ciudadano</h4>
+      
+      <div class="stats-grid">
+        <div class="stat-card reported">
+          <span class="stat-num">{{ stats().reported }}</span>
+          <span class="stat-label">Reportadas</span>
         </div>
 
-        <div class="stat">
-          <span class="num">{{ stats().resolved }}</span>
-          <span class="label">Resueltas</span>
+        <div class="stat-card resolved">
+          <span class="stat-num">{{ stats().resolved }}</span>
+          <span class="stat-label">Resueltas</span>
         </div>
 
-        <div class="stat">
-          <span class="num">{{ stats().inProgress }}</span>
-          <span class="label">En progreso</span>
+        <div class="stat-card progress">
+          <span class="stat-num">{{ stats().inProgress }}</span>
+          <span class="stat-label">En progreso</span>
         </div>
       </div>
     </div>
 
-    <!-- SETTINGS -->
     <div class="section">
-      <h3>Configuración</h3>
+      <h4 class="section-title">Preferencias</h4>
 
-      <div class="setting">
-        <span>Notificaciones</span>
-        <input 
-          type="checkbox" 
-          [checked]="notificationsEnabled()"
-          (change)="toggleNotifications()"
-        />
+      <div class="setting-card">
+        <div class="setting-info">
+          <span class="setting-icon">🔔</span>
+          <div class="setting-text">
+            <span class="setting-label">Notificaciones en tiempo real</span>
+            <p class="setting-desc">Avisar cuando mis incidencias cambien de estado</p>
+          </div>
+        </div>
+        
+        <label class="switch">
+          <input 
+            type="checkbox" 
+            [checked]="notificationsEnabled()"
+            (change)="toggleNotifications()"
+          />
+          <span class="slider round"></span>
+        </label>
       </div>
+    </div>
 
   </div>
 
-  <!-- ACTIONS -->
-  <div class="actions">
-    <button class="logout" (click)="logout()">
+  <footer class="actions">
+    <button class="logout-btn" (click)="logout()">
       Cerrar sesión
     </button>
-  </div>
+  </footer>
 
 </div>

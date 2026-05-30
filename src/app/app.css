@@ -1,7 +1,7 @@
 body {
   margin: 0;
   font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial;
-  background: #0f172a; /* fondo oscuro tipo app */
+  background: #0f172a;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -10,7 +10,7 @@ body {
 
 .app-shell {
   width: 100%;
-  max-width: 420px;
+  max-width: 370px;
   height: 100vh;
   background: #f8fafc;
   overflow: hidden;

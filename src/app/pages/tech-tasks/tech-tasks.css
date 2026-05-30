@@ -1,0 +1,253 @@
+.tech-container { padding: 16px; max-width: 600px; margin: 0 auto; font-family: sans-serif; }
+.tech-header h2 { margin: 0; color: #1f2937; }
+.tech-header p { margin: 4px 0 16px 0; color: #6b7280; font-size: 0.9rem; }
+
+/* Pestañas de filtrado */
+.filter-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+.filter-tabs button { flex: 1; padding: 10px; border: 1px solid #e5e7eb; background: #fff; border-radius: 8px; cursor: pointer; font-weight: bold; color: #4b5563; }
+.filter-tabs button.active { background: #3b82f6; color: #fff; border-color: #3b82f6; }
+
+/* Tarjetas de tareas profesionales */
+.task-card { background: #fff; border-radius: 12px; padding: 12px; margin-bottom: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); border: 1px solid #e5e7eb; /* Borde izquierdo dinámico según prioridad */ border-left: 6px solid #6b7280; }
+.task-card[data-priority="alta"] { border-left-color: #ef4444; } /* Rojo */
+.task-card[data-priority="media"] { border-left-color: #f59e0b; } /* Amarillo */
+.task-card[data-priority="baja"] { border-left-color: #10b981; } /* Verde */
+
+.card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.task-id { font-family: monospace; color: #9ca3af; font-size: 0.85rem; }
+
+/* Badges de prioridad */
+.priority-badge { padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: bold; }
+.priority-badge.alta { background: #fee2e2; color: #991b1b; }
+.priority-badge.media { background: #fef3c7; color: #92400e; }
+.priority-badge.baja { background: #d1fae5; color: #065f46; }
+
+/* Cuerpo con layout horizontal denso */
+.card-body { display: flex; gap: 12px; margin-bottom: 12px; }
+.task-thumb { width: 60px; height: 60px; object-fit: cover; border-radius: 6px; background: #f3f4f6; }
+.task-info h3 { margin: 0 0 4px 0; font-size: 1rem; color: #111827; }
+.category-tag { font-size: 0.8rem; background: #f3f4f6; padding: 2px 6px; border-radius: 4px; color: #4b5563; }
+.task-date { margin: 6px 0 0 0; font-size: 0.75rem; color: #6b7280; }
+
+/* Botones operativos al pie */
+.card-actions { display: flex; gap: 8px; border-top: 1px solid #f3f4f6; padding-top: 8px; }
+.card-actions button { flex: 1; padding: 8px; border: none; border-radius: 6px; font-weight: bold; font-size: 0.85rem; cursor: pointer; }
+.btn-start { background: #eff6ff; color: #1e40af; }
+.btn-resolve { background: #ecfdf5; color: #065f46; }
+.btn-detail { background: #f9fafb; color: #374151; border: 1px solid #e5e7eb !important; }
+
+/* CAPA OSCURA DE FONDO (BACKDROP WITH GLASSMORPHISM) */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.4);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 11000;
+  display: flex;
+  align-items: flex-end; /* En móvil sube como bottom-sheet */
+  justify-content: center;
+}
+
+/* TARJETA MODAL */
+.modal-card {
+  width: 100%;
+  max-width: 500px;
+  background: #ffffff;
+  border-radius: 20px 20px 0 0; /* Esquinas redondeadas arriba en móvil */
+  box-shadow: 0 -20px 25px -5px rgba(0, 0, 0, 0.15);
+  display: flex;
+  flex-direction: column;
+  animation: slideUp 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+/* Adaptación a pantallas de escritorio o tablets */
+@media (min-width: 640px) {
+  .modal-overlay {
+    align-items: center; /* Centrado perfecto en pantallas grandes */
+  }
+  .modal-card {
+    border-radius: 16px;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    animation: fadeIn 0.2s ease-out;
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* COMPONENTES INTERNOS DEL MODAL */
+.modal-header {
+  padding: 18px 20px;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.modal-header h3 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.close-x-btn {
+  background: none;
+  border: none;
+  font-size: 1.1rem;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.modal-body {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+  max-height: 70vh;
+}
+
+.modal-instruction {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #64748b;
+  line-height: 1.4;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-group label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.required {
+  color: #ef4444;
+}
+
+/* DROPZONE REUTILIZADO DE IMAGEN */
+.file-dropzone {
+  border: 2px dashed #e2e8f0;
+  border-radius: 12px;
+  padding: 20px;
+  text-align: center;
+  background: #f8fafc;
+  cursor: pointer;
+  min-height: 110px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.file-dropzone.has-image {
+  border-style: solid;
+  padding: 0;
+}
+
+.dropzone-content .upload-icon {
+  font-size: 1.5rem;
+}
+
+.dropzone-content .main-text {
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin: 4px 0 0 0;
+  color: #4f46e5;
+}
+
+.image-preview {
+  width: 100%;
+  height: 160px;
+}
+
+.image-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.change-photo-badge {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  background: rgba(15, 23, 42, 0.8);
+  color: white;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+/* TEXTAREA */
+textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  font-size: 0.9rem;
+  font-family: inherit;
+  resize: none;
+}
+
+textarea:focus {
+  outline: none;
+  border-color: #4f46e5;
+  box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
+}
+
+/* ACCIONES (FOOTER DEL MODAL) */
+.modal-footer {
+  padding: 16px 20px;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  gap: 12px;
+  background: #f8fafc;
+}
+
+.cancel-btn {
+  flex: 1;
+  padding: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: white;
+  color: #475569;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.confirm-btn {
+  flex: 2;
+  padding: 12px;
+  border: none;
+  border-radius: 10px;
+  background: #4f46e5;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.2);
+  transition: all 0.2s;
+}
+
+.confirm-btn:disabled {
+  background: #cbd5e1;
+  color: #94a3b8;
+  box-shadow: none;
+  cursor: not-allowed;
+}

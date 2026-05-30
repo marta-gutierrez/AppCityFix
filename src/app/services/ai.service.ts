@@ -1,18 +1,22 @@
 import { Injectable } from '@angular/core';
-import * as mobilenet from '@tensorflow-models/mobilenet';
-import '@tensorflow/tfjs';
+import { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
 
-@Injectable({ providedIn: 'root' })
+@Injectable({
+  providedIn: 'root'
+})
 export class AiService {
 
-  private modelPromise: Promise<any>;
+  // Apuntamos a la dirección de nuestro nuevo servidor Node.js
+  private apiUrl = 'http://localhost:3000/api/analyze';
 
-  constructor() {
-    this.modelPromise = mobilenet.load();
-  }
+  constructor(private http: HttpClient) {}
 
-  async classify(image: HTMLImageElement) {
-    const model = await this.modelPromise;
-    return await model.classify(image);
+  async analyzeIncidentImage(base64Data: string, mimeType: string): Promise<any> {
+    // Hacemos una petición POST normal a nuestro servidor Node.js enviando los parámetros
+    const response$ = this.http.post<any>(this.apiUrl, { base64Data, mimeType });
+    
+    // Convertimos el Observable de Angular en una Promesa para no romper tu lógica actual de async/await
+    return await firstValueFrom(response$);
   }
 }
