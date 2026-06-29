@@ -1,0 +1,10 @@
+<app-tech-nav></app-tech-nav>
+<div class="map-container">
+  <div id="map"></div>
+
+  <div *ngIf="loading()" class="map-loading-overlay">
+    <div class="spinner"></div>
+    <p>Localizando y cargando incidencias...</p>
+  </div>
+
+</div>

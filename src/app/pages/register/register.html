@@ -1,44 +1,49 @@
 <div class="register-container">
   <div class="register-card">
-
+    
     <h2>Crear cuenta</h2>
+    <p class="subtitle">Únete a la plataforma de gestión y reporte de incidencias</p>
 
     <form [formGroup]="registerForm" (ngSubmit)="onSubmit()">
-
+      
       <div class="form-group">
-        <input type="text" placeholder="Nombre" formControlName="name">
+        <label for="name">Nombre completo</label>
+        <input type="text" id="name" placeholder="Tu nombre" formControlName="name">
       </div>
 
       <div class="form-group">
-        <input type="email" placeholder="Correo electrónico" formControlName="email">
+        <label for="email">Correo electrónico</label>
+        <input type="email" id="email" placeholder="ejemplo@correo.com" formControlName="email">
       </div>
 
       <div class="form-group">
-        <input type="password" placeholder="Contraseña" formControlName="password">
+        <label for="password">Contraseña</label>
+        <input type="password" id="password" placeholder="Mínimo 6 caracteres" formControlName="password">
       </div>
 
       <div class="form-group">
+        <label for="confirmPassword">Confirmar contraseña</label>
         <input
             type="password"
-            placeholder="Confirmar contraseña"
+            id="confirmPassword"
+            placeholder="Repite tu contraseña"
             formControlName="confirmPassword"
         />
 
-        <small *ngIf="registerForm.get('confirmPassword')?.value">
-            <span *ngIf="passwordMatch" class="ok">✔ Coinciden</span>
-            <span *ngIf="!passwordMatch" class="error">✖ No coinciden</span>
+        <small class="match-indicator" *ngIf="registerForm.get('confirmPassword')?.value">
+            <span *ngIf="passwordMatch" class="match-ok">✔ Las contraseñas coinciden</span>
+            <span *ngIf="!passwordMatch" class="match-error">✖ Las contraseñas no coinciden</span>
         </small>
-        </div>
+      </div>
 
-      <button type="submit" [disabled]="loading || registerForm.invalid || !passwordMatch">
-        {{ loading ? 'Creando...' : 'Crear cuenta' }}
+      <button type="submit" class="submit-btn" [disabled]="loading || registerForm.invalid || !passwordMatch">
+        {{ loading ? 'Creando cuenta...' : 'Crear cuenta' }}
       </button>
 
     </form>
 
     <p class="login-text">
-      ¿Ya tienes cuenta?
-      <span (click)="goToLogin()">Iniciar sesión</span>
+      ¿Ya tienes cuenta? <span (click)="goToLogin()">Iniciar sesión</span>
     </p>
 
   </div>

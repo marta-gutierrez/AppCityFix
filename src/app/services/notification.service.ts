@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 @Injectable({ providedIn: 'root' })
 export class NotificationService {
   private apiUrl = 'http://localhost:3000/api/notifications';
+  //private apiUrl = 'https://laxative-subtitle-ignition.ngrok-free.dev/api/notifications';
 
   constructor(private http: HttpClient) {}
 

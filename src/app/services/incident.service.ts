@@ -1,5 +1,6 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Inject, PLATFORM_ID } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { isPlatformBrowser } from '@angular/common';
 import { firstValueFrom } from 'rxjs';
 
 export interface IncidentAnalytics {
@@ -14,11 +15,18 @@ export interface IncidentAnalytics {
 })
 export class IncidentService {
   private apiUrl = 'http://localhost:3000/api/incidents';
+  //private apiUrl = 'https://laxative-subtitle-ignition.ngrok-free.dev/api/incidents';
 
-  constructor(private http: HttpClient) {}
+  constructor(
+    private http: HttpClient,
+    @Inject(PLATFORM_ID) private platformId: Object,
+  ) {}
 
-  // Helper privado para construir las cabeceras con el token guardado en el login
   private getAuthHeaders(): HttpHeaders {
+    if (!isPlatformBrowser(this.platformId)) {
+      return new HttpHeaders();
+    }
+
     const token = localStorage.getItem('sb_token');
     return new HttpHeaders().set('Authorization', `Bearer ${token || ''}`);
   }
@@ -46,7 +54,7 @@ export class IncidentService {
 
   async createIncident(formData: any): Promise<any> {
     const headers = this.getAuthHeaders();
-    
+
     // Al llevar una imagen de tipo binario (File), construimos un objeto multipart FormData
     const body = new FormData();
     body.append('title', formData.title);
@@ -55,7 +63,7 @@ export class IncidentService {
     body.append('latitude', formData.latitude.toString());
     body.append('longitude', formData.longitude.toString());
     body.append('priority', formData.priority || 'media');
-    
+
     if (formData.image) {
       body.append('image', formData.image, formData.image.name);
     }
@@ -96,42 +104,39 @@ export class IncidentService {
       throw error;
     }
   }
-  
+
   async updateIncidentStatus(
-    incidentId: string, 
-    newStatus: string, 
-    resolutionData?: { comment: string; file: File }
+    incidentId: string,
+    newStatus: string,
+    resolutionData?: { comment: string; file: File },
   ): Promise<void> {
     const headers = this.getAuthHeaders();
-    
+
     try {
       let body: any;
 
-      // Si el estado es resuelto y viene la evidencia, construimos un contenedor Multipart FormData
       if (newStatus === 'resolved' && resolutionData) {
         body = new FormData();
         body.append('status', newStatus);
         body.append('comment', resolutionData.comment);
-        // Adjuntamos el archivo binario capturado por la cámara/galería del operario
+
         body.append('image', resolutionData.file, resolutionData.file.name);
       } else {
-        // Para transiciones rápidas sin adjuntos (ej: 'in_progress'), mandamos un objeto JSON normal
+
         body = { status: newStatus };
       }
 
-      const response$ = this.http.patch<void>(
-        `${this.apiUrl}/${incidentId}/status`, 
-        body, 
-        { headers }
-      );
-      
+      const response$ = this.http.patch<void>(`${this.apiUrl}/${incidentId}/status`, body, {
+        headers,
+      });
+
       await firstValueFrom(response$);
     } catch (error) {
       console.error('Error al actualizar el estado de la incidencia:', error);
       throw error;
     }
   }
-  
+
   async getAllIncidentsForAnalytics(): Promise<IncidentAnalytics[]> {
     return firstValueFrom(this.http.get<IncidentAnalytics[]>(this.apiUrl));
   }
@@ -142,7 +147,7 @@ export class IncidentService {
       const response$ = this.http.post<void>(
         `${this.apiUrl}/${incidentId}/reopen`,
         { resolutionId, comment },
-        { headers }
+        { headers },
       );
       await firstValueFrom(response$);
     } catch (error) {

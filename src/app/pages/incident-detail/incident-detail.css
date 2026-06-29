@@ -71,7 +71,7 @@
   gap: 16px;
 }
 
-/* SISTEMA DE TARJETAS (CARDS) */
+/* TARJETAS */
 .detail-card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -159,7 +159,7 @@
 .incident-image, .resolution-image {
   width: 100%;
   max-height: 300px;
-  object-fit: cover; /* Protege el ratio de la imagen para que no se estire */
+  object-fit: cover;
   display: block;
 }
 
@@ -281,7 +281,7 @@ textarea:focus {
   box-shadow: 0 4px 12px rgba(239, 68, 68, 0.15);
 }
 
-/* ELEMENTOS GENERALES INTERMITENTES (LOADER / ERROR) */
+/* ELEMENTOS GENERALES INTERMITENTES */
 .loading-overlay, .error-container {
   position: fixed;
   inset: 0;
@@ -342,7 +342,7 @@ textarea:focus {
 .technician-alert-box {
   background: #fffbeb;
   border: 1px solid #fef3c7;
-  border-left: 5px solid #d97706; /* Barra lateral naranja de advertencia */
+  border-left: 5px solid #d97706;
   border-radius: 12px;
   padding: 16px;
   margin: 16px 0;

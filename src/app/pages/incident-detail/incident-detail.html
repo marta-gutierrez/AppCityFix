@@ -15,10 +15,10 @@
     <div class="content">
       <div class="detail-card">
         <div class="card-header">
-          <span class="category-tag">📁 {{ item.category }}</span>
+          <span class="category-tag">📁 {{ translateCategory(item.category) }}</span>
           <div class="status-indicator">
             <span class="status-dot" [style.background]="getColor(item.status)"></span>
-            <span class="status-text">{{ item.status }}</span>
+            <span class="status-text">{{ translateStatus(item.status) }}</span>
           </div>
         </div>
 
@@ -110,7 +110,9 @@
     </div>
 
     <footer class="actions">
-      <button class="delete-btn" (click)="delete()">Eliminar reporte</button>
+      @if (canDelete()) {
+        <button class="delete-btn" (click)="delete()">Eliminar reporte</button>
+      }
     </footer>
   </div>
 </div>

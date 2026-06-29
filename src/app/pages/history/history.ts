@@ -52,8 +52,6 @@ export class HistoryComponent {
 
     if (!isPlatformBrowser(this.platformId)) return;
 
-    console.log('INIT HISTORY');
-
     this.loadIncidents();
   }
 
@@ -92,6 +90,10 @@ export class HistoryComponent {
   goBack() {
     this.location.back();
   }
+
+  goToHome() {
+  this.router.navigate(['/home']);
+}
 
   goToDetail(id: string) {
     this.router.navigate(['/incident', id]);

@@ -1,5 +1,4 @@
 <div class="page">
-
   <header class="header">
     <button class="back-btn" (click)="goBack()" aria-label="Volver al mapa">
       <span class="icon">←</span>
@@ -8,7 +7,6 @@
   </header>
 
   <div class="content">
-
     <div class="profile-card">
       <div class="avatar-zone">
         <div class="avatar-badge">👤</div>
@@ -21,7 +19,7 @@
 
     <div class="section">
       <h4 class="section-title">Tu impacto ciudadano</h4>
-      
+
       <div class="stats-grid">
         <div class="stat-card reported">
           <span class="stat-num">{{ stats().reported }}</span>
@@ -47,28 +45,24 @@
         <div class="setting-info">
           <span class="setting-icon">🔔</span>
           <div class="setting-text">
-            <span class="setting-label">Notificaciones en tiempo real</span>
+            <span class="setting-label">Notificaciones push</span>
             <p class="setting-desc">Avisar cuando mis incidencias cambien de estado</p>
           </div>
         </div>
-        
+
         <label class="switch">
-          <input 
-            type="checkbox" 
+          <input
+            type="checkbox"
             [checked]="notificationsEnabled()"
-            (change)="toggleNotifications()"
+            (change)="toggleNotifications($event)"
           />
           <span class="slider round"></span>
         </label>
       </div>
     </div>
-
   </div>
 
   <footer class="actions">
-    <button class="logout-btn" (click)="logout()">
-      Cerrar sesión
-    </button>
+    <button class="logout-btn" (click)="logout()">Cerrar sesión</button>
   </footer>
-
 </div>

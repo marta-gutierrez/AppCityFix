@@ -46,15 +46,13 @@ export class NewIncidentComponent {
       const base64 = reader.result as string;
       this.imagePreview = base64;
 
-      // Activamos el estado de carga para bloquear el formulario mientras el LLM procesa
+      // Bloqueo del formulario mientras el LLM procesa
       this.loadingAi.set(true);
 
       try {
-        // Llamamos a Gemini pasando el base64 y el tipo de archivo (ej. 'image/jpeg')
         const aiAnalysis = await this.ai.analyzeIncidentImage(base64, file.type);
         console.log('Análisis de Gemini recibido:', aiAnalysis);
 
-        // Autofrenamos y rellenamos TODO el formulario de un solo golpe
         this.form.patchValue({
           title: aiAnalysis.title,
           description: aiAnalysis.description,
@@ -93,7 +91,7 @@ export class NewIncidentComponent {
       console.log('Enviando incidencia completa:', incidentData);
       await this.incidentService.createIncident(incidentData);
 
-      alert('Incidencia creada correctamente');
+      //alert('Incidencia creada correctamente');
       this.router.navigate(['/history']);
 
     } catch (error) {

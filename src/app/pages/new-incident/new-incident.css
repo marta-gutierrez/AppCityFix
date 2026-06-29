@@ -1,10 +1,10 @@
-/* VARIABLES INTERNAS DE COLOR (Clean & Modern) */
+/* VARIABLES DE COLOR */
 :host {
-  --primary: #4f46e5;      /* Indigo */
+  --primary: #4f46e5;
   --primary-hover: #4338ca;
-  --bg-page: #f8fafc;      /* Slate ultra claro */
+  --bg-page: #f8fafc;
   --surface: #ffffff;
-  --text-main: #0f172a;    /* Slate oscuro */
+  --text-main: #0f172a;
   --text-muted: #64748b;
   --border: #e2e8f0;
   --error: #ef4444;
@@ -81,7 +81,7 @@
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
 }
 
-/* CAMPOS DE ENTRADA (GROUPS) */
+/* CAMPOS DE ENTRADA */
 .form-group {
   display: flex;
   flex-direction: column;
@@ -118,10 +118,9 @@ input[type="text"], textarea, select {
 }
 
 textarea {
-  resize: none; /* Mejor fijado en móvil */
+  resize: none;
 }
 
-/* Estados Focus */
 input:focus, textarea:focus, select:focus {
   outline: none;
   border-color: var(--primary);
@@ -138,10 +137,10 @@ input:focus, textarea:focus, select:focus {
 }
 
 .form-group:last-child {
-  margin-bottom: 8px; /* Espacio para el char-count inferior */
+  margin-bottom: 8px;
 }
 
-/* ESTADOS DE ERROR ANGULAR INTEGRADOS */
+/* ESTADOS DE ERROR ANGULAR */
 input.ng-invalid.ng-touched,
 textarea.ng-invalid.ng-touched,
 select.ng-invalid.ng-touched,
@@ -163,7 +162,7 @@ select.ng-invalid.ng-touched:focus {
   margin-top: 4px;
 }
 
-/* ZONA PERSONALIZADA DROPZONE DE FOTOS */
+/* DROPZONE DE FOTOS */
 .file-dropzone {
   border: 2px dashed var(--border);
   border-radius: 12px;
@@ -227,7 +226,7 @@ select.ng-invalid.ng-touched:focus {
 .image-preview img {
   width: 100%;
   height: 100%;
-  object-fit: cover; /* Recorta de forma inteligente para no deformar la imagen */
+  object-fit: cover;
 }
 
 .change-photo-badge {
@@ -243,9 +242,9 @@ select.ng-invalid.ng-touched:focus {
   backdrop-filter: blur(4px);
 }
 
-/* BOTÓN DE ACCIÓN FLUIDO */
+/* BOTÓN DE ACCIÓN */
 .actions-wrapper {
-  margin-top: auto; /* Empuja el botón al final */
+  margin-top: auto;
   padding-top: 12px;
   padding-bottom: 8px;
 }
@@ -278,4 +277,55 @@ select.ng-invalid.ng-touched:focus {
   color: #94a3b8;
   box-shadow: none;
   cursor: not-allowed;
+}
+
+.loading-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+}
+
+.loading-card {
+  background-color: #ffffff;
+  padding: 2rem;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+  text-align: center;
+  max-width: 400px;
+  width: 90%;
+}
+
+.loading-card h3 {
+  margin: 1rem 0 0.5rem 0;
+  color: #1a73e8;
+  font-size: 1.3rem;
+}
+
+.loading-card p {
+  color: #5f6368;
+  font-size: 0.95rem;
+  margin: 0;
+}
+
+.spinner {
+  width: 50px;
+  height: 50px;
+  border: 5px solid #f3f3f3;
+  border-top: 5px solid #1a73e8;
+  border-radius: 50%;
+  margin: 0 auto;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
 }

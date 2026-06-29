@@ -14,6 +14,14 @@ import { RouterModule, Router } from '@angular/router';
         routerLink="/tech-tasks">
         Mis Tareas
       </button>
+
+      <button 
+        class="tab-btn" 
+        [class.active]="router.url === '/tech-map'"
+        routerLink="/tech-map">
+        Mapa
+      </button>
+
       <button 
         class="tab-btn" 
         [class.active]="router.url === '/analytics-heatmap'"

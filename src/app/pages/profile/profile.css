@@ -125,7 +125,7 @@
   color: var(--text-muted);
 }
 
-/* CUADRÍCULA DE ESTADÍSTICAS (STATS GRID) */
+/* CUADRÍCULA DE ESTADÍSTICAS */
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -161,12 +161,11 @@
   color: var(--text-muted);
 }
 
-/* Colores temáticos suaves para las estadísticas */
 .stat-card.reported { border-bottom: 3px solid #3b82f6; }
 .stat-card.resolved { border-bottom: 3px solid #10b981; }
 .stat-card.progress { border-bottom: 3px solid #f59e0b; }
 
-/* CONFIGURACIÓN (SETTING CARD) */
+/* CONFIGURACIÓN */
 .setting-card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -205,7 +204,6 @@
   color: var(--text-muted);
 }
 
-/* 🔌 SWITCH INTERACTIVO (ESTILO iOS) */
 .switch {
   position: relative;
   display: inline-block;

@@ -62,6 +62,7 @@
             <option value="senalizacion"> Señalización vial</option>
             <option value="zonas_verdes"> Zonas verdes y jardines</option>
             <option value="mobiliario"> Mobiliario urbano</option>
+            <option value="otros"> Otros</option>
           </select>
         </div>
       </div>
@@ -89,4 +90,12 @@
 
   </form>
 
+</div>
+
+<div class="loading-overlay" *ngIf="loadingAi()">
+  <div class="loading-card">
+    <div class="spinner"></div>
+    <h3>Analizando imagen...</h3>
+    <p>Google AI está clasificando y rellenando los datos de la incidencia.</p>
+  </div>
 </div>

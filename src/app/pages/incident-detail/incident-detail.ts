@@ -1,9 +1,11 @@
-import { Component, OnInit, signal, computed } from '@angular/core';
+import { Component, OnInit, signal, computed, Inject, PLATFORM_ID } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { IncidentService } from '../../services/incident.service';
 import { Router } from '@angular/router';
+import { AuthService } from '../../services/auth.service';
+import { isPlatformBrowser } from '@angular/common';
 
 type IncidentStatus = 'reported' | 'assigned' | 'in_progress' | 'resolved' | 'closed';
 
@@ -14,6 +16,7 @@ interface Incident {
   image?: string;
   status: IncidentStatus;
   category: string;
+  user_id: string;
   created_at: string;
 
   resolutionImage?: string;
@@ -30,35 +33,46 @@ interface Incident {
 })
 export class IncidentDetailComponent implements OnInit {
   constructor(
+    @Inject(PLATFORM_ID) private platformId: Object,
     private location: Location,
     private route: ActivatedRoute,
     private incidentService: IncidentService,
     private router: Router,
+    public authService: AuthService,
   ) {}
 
   incident = signal<Incident | null>(null);
   loading = signal(true);
   currentUserRole = signal<string>(localStorage.getItem('user_role') || 'user');
   isTechnician = computed(() => this.currentUserRole() === 'technician');
+  protected currentUserId = signal<string | null>(null);
+
   reopenComment = '';
   reopenFeedback = computed(() => {
     const current = this.incident();
     if (!current) return null;
-    
-    console.log("=== INSPECCIÓN DE REAPERTURA ===");
-    console.log("Resoluciones del objeto:", current.resolutions);
-    
+
     if (!current.resolutions || current.resolutions.length === 0) return null;
 
     const latestResolution = current.resolutions[0];
-    console.log("Contenido de la última resolución:", latestResolution);
 
-    // Revisa en la consola del navegador si esta clave existe o sale 'undefined'
-    const feedbacks = latestResolution.resolution_feedback; 
-    console.log("Feedbacks dentro de la resolución:", feedbacks);
+    const feedbacks = latestResolution.resolution_feedback;
 
     if (!feedbacks || feedbacks.length === 0) return null;
     return feedbacks[feedbacks.length - 1];
+  });
+
+  canDelete = computed(() => {
+    const incident = this.incident();
+    const myId = this.currentUserId();
+
+    if (!incident || !myId) return false;
+
+    const creatorId = incident['user_id'];
+    const estadoValido = incident.status === 'reported' || incident.status === 'assigned';
+    const esPropietario = creatorId === myId;
+
+    return estadoValido && esPropietario;
   });
 
   getColor(status: IncidentStatus): string {
@@ -72,6 +86,33 @@ export class IncidentDetailComponent implements OnInit {
     return colors[status] || '#9ca3af';
   }
 
+  translateStatus(status: string): string {
+  const statusMap: Record<string, string> = {
+    'reported': 'Reportada',
+    'assigned': 'Asignada',
+    'in_progress': 'En Progreso',
+    'resolved': 'Resuelta',
+    'rejected': 'Rechazada',
+    'reopened': 'Reabierta'
+  };
+
+  // Si el estado no está en el mapa devuelve el texto original
+  return statusMap[status] || status;
+}
+  
+translateCategory(category: string): string {
+  const categoryMap: Record<string, string> = {
+    'senalizacion': 'Señalización vial',
+    'iluminacion': 'Iluminación pública',
+    'zonas_verdes': 'Zonas verdes',
+    'mobiliario': 'Mobiliario urbano',
+    'calzada': 'Calzada y aceras',
+    'otros': 'Otros'
+  };
+
+  return categoryMap[category] || category;
+}
+
   goBack() {
     this.location.back();
   }
@@ -82,13 +123,11 @@ export class IncidentDetailComponent implements OnInit {
 
     if (!comment || !currentIncident) return;
 
-    // Extraemos las resoluciones
     const resolutions = currentIncident.resolutions;
-    
-    // 👑 LA CORRECCIÓN: Como el backend ya las ordena DESC, la más reciente es SIEMPRE la posición [0]
-    const latestResolution = Array.isArray(resolutions) && resolutions.length > 0
-      ? resolutions[0] 
-      : resolutions;
+
+    // El backend ordena las resoluciones DESC, la más reciente es la posición [0]
+    const latestResolution =
+      Array.isArray(resolutions) && resolutions.length > 0 ? resolutions[0] : resolutions;
 
     if (!latestResolution?.id) {
       alert('No se ha podido localizar la resolución activa de esta incidencia.');
@@ -96,10 +135,8 @@ export class IncidentDetailComponent implements OnInit {
     }
 
     try {
-      // 1. Guardamos en Base de Datos pasando la ID correcta (la posición [0])
       await this.incidentService.reopenIncident(currentIncident.id, latestResolution.id, comment);
 
-      // 2. Si la BD responde OK, actualizamos el estado de la Signal local
       this.incident.update((current) => {
         if (current) {
           return { ...current, status: 'assigned' };
@@ -107,14 +144,11 @@ export class IncidentDetailComponent implements OnInit {
         return null;
       });
 
-      // 3. Limpieza de interfaz y recarga
+      // Limpieza de interfaz y recarga
       this.reopenComment = '';
       alert('La incidencia ha sido reabierta. El servicio técnico será notificado.');
-      
-      // Opcional: Volver a solicitar los datos para que la alerta del técnico 
-      // y los componentes se refresquen visualmente con el nuevo feedback inyectado
-      await this.loadIncident(currentIncident.id);
 
+      await this.loadIncident(currentIncident.id);
     } catch (error) {
       alert('Hubo un problema al tramitar la reapertura. Inténtelo de nuevo.');
     }
@@ -143,20 +177,27 @@ export class IncidentDetailComponent implements OnInit {
   }
 
   async ngOnInit() {
-    const id = this.route.snapshot.paramMap.get('id');
-    if (!id) return;
-    await this.loadIncident(id);
+  const id = this.route.snapshot.paramMap.get('id');
+  if (!id) return;
+
+  if (isPlatformBrowser(this.platformId)) {
+    
+    this.authService.getCurrentUser()
+      .then(user => {
+        
+        if (user && user.id) {
+          this.currentUserId.set(user.id);
+        }
+      })
+      .catch(err => console.error('Error en ngOnInit:', err));
   }
 
-  //TODO poner función que traduza las etiquetas literales de la clasificación
+  await this.loadIncident(id);
+}
+
   async loadIncident(id: string) {
     this.loading.set(true);
     const data = await this.incidentService.getIncidentById(id);
-
-    // 🔴 CHIVATOS DE DEPURACIÓN (AÑADE ESTO)
-    console.log('1️⃣ DATOS CRUDOS RECIBIDOS DEL BACKEND:', data);
-    console.log('2️⃣ ROL DETECTADO EN LOCALSTORAGE:', this.currentUserRole());
-    console.log('3️⃣ ¿ES TÉCNICO SEGÚN ANGULAR?', this.isTechnician());
 
     if (!data) {
       console.error('Incidencia no encontrada');

@@ -9,7 +9,7 @@ import {
   ElementRef,
   OnDestroy,
   signal,
-  computed
+  computed,
 } from '@angular/core';
 
 import { Router } from '@angular/router';
@@ -18,6 +18,8 @@ import gsap from 'gsap';
 import { IncidentService } from '../../services/incident.service';
 import { CommonModule, Location } from '@angular/common';
 import { NotificationService } from '../../services/notification.service';
+import { PushService } from '../../services/push.service';
+import { AuthService } from '../../services/auth.service';
 
 type IncidentStatus = 'reported' | 'assigned' | 'in_progress' | 'resolved';
 
@@ -43,6 +45,8 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     private incidentService: IncidentService,
     private notificationService: NotificationService,
     private router: Router,
+    private pushService: PushService,
+    private authService: AuthService,
   ) {}
 
   @ViewChild('sheet') sheet!: ElementRef;
@@ -61,21 +65,39 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   L: any; // Referencia a Leaflet
 
   tutorialNotifications = [
-    { id: 't1', title: '¡Bienvenido a la CityFix!', message: 'Usa el botón "+" inferior para reportar desperfectos en tu ciudad.', is_read: true, type: 'tutorial' },
-    { id: 't2', title: 'Sube una foto', message: 'Aportar una imagen ayuda a los operarios a identificar el problema más rápido.', is_read: true, type: 'tutorial' },
-    { id: 't3', title: 'Controla el progreso', message: 'En este panel verás las alertas cuando un técnico asuma o resuelva tu reporte.', is_read: true, type: 'tutorial' }
+    {
+      id: 't1',
+      title: '¡Bienvenido a la CityFix!',
+      message: 'Usa el botón "+" inferior para reportar desperfectos en tu ciudad.',
+      is_read: true,
+      type: 'tutorial',
+    },
+    {
+      id: 't2',
+      title: 'Sube una foto',
+      message: 'Aportar una imagen ayuda a los operarios a identificar el problema más rápido.',
+      is_read: true,
+      type: 'tutorial',
+    },
+    {
+      id: 't3',
+      title: 'Controla el progreso',
+      message: 'En este panel verás las alertas cuando un técnico asuma o resuelva tu reporte.',
+      is_read: true,
+      type: 'tutorial',
+    },
   ];
 
   // Señal para las notificaciones reales de la base de datos
   dbNotifications = signal<any[]>([]);
 
-  // Combinamos ambas usando una Signal Computada (Primero las reales nuevas, luego el tutorial)
+  // Combinar notificaciones reales con tutorial
   allNotifications = computed(() => {
     return [...this.dbNotifications(), ...this.tutorialNotifications];
   });
 
-  // Contador dinámico para el globo rojo del menú si lo necesitas
-  unreadCount = computed(() => this.dbNotifications().filter(n => !n.is_read).length);
+  // Contador para globo rojo
+  unreadCount = computed(() => this.dbNotifications().filter((n) => !n.is_read).length);
 
   async ngAfterViewInit() {
     if (!isPlatformBrowser(this.platformId)) return;
@@ -90,7 +112,45 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   async ngOnInit() {
-    await this.loadNotifications();
+
+    try {
+      const supabaseInstance = this.authService.getSupabaseInstance();
+      const sessionResult = await supabaseInstance.auth.getSession();
+
+      const session = sessionResult?.data?.session;
+      let token = session?.access_token;
+
+      if (!token) {
+        const tokenManual = localStorage.getItem('sb_token');
+        token = tokenManual !== null ? tokenManual : undefined;
+
+      }
+
+      if (token) {
+        localStorage.setItem('sb_token', token);
+
+        if (isPlatformBrowser(this.platformId)) {
+          await this.inicializarNotificacionesPush();
+        }
+
+        const dbUser = await this.authService.getCurrentUser();
+        if (dbUser) {
+          localStorage.setItem('user_role', dbUser.role || 'user');
+          await this.loadNotifications();
+        }
+      }
+    } catch (error) {
+      console.error('Error en ngOnInit:', error);
+    }
+  }
+
+  private async inicializarNotificacionesPush() {
+    try {
+      console.log('Solicitando registro de suscripción Push');
+      await this.pushService.requestSubscription();
+    } catch (error) {
+      console.error('Error al intentar suscribir desde Home:', error);
+    }
   }
 
   async loadNotifications() {
@@ -98,21 +158,20 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     this.dbNotifications.set(list);
   }
 
-  // Lógica de clic solicitada: Marcar como leída y saltar al detalle
+  // Marcar como leída y saltar al detalle
   async handleNotificationClick(notification: any) {
-    // Si es del tutorial, no hacemos nada en BD
+    // Si es del tutorial no hace nada
     if (notification.type === 'tutorial') return;
 
-    // 1. Marcamos como leída en la base de datos de fondo
+    // Marcar como leída en BD
     if (!notification.is_read) {
       await this.notificationService.markAsRead(notification.id);
-      // Actualizamos la señal local para que desaparezca visualmente el estado de "no leído"
-      this.dbNotifications.update(list => 
-        list.map(n => n.id === notification.id ? { ...n, is_read: true } : n)
+
+      this.dbNotifications.update((list) =>
+        list.map((n) => (n.id === notification.id ? { ...n, is_read: true } : n)),
       );
     }
 
-    // 2. 🚀 Redirección directa a la pantalla de detalle unificada
     this.router.navigate(['/incident', notification.incident_id]);
   }
 
@@ -276,10 +335,6 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     };
     return colors[status] || '#9ca3af';
   }
-
-  //TODO? Implementar sistema de valoración de otras incidencias para modificar la prioridad
-
-  //TODO Sistema de notificaciones
 
   goToNewIncident() {
     this.router.navigate(['/new-incident']);

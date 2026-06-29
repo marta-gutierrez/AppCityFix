@@ -46,7 +46,7 @@
 
         <div class="task-info">
           <h3>{{ task.title }}</h3>
-          <span class="category-tag">📁 {{ task.category }}</span>
+          <span class="category-tag">📁 {{ translateCategory(task.category) }}</span>
           <p class="task-date">🕒 Asignada: {{ task.created_at | date: 'dd/MM HH:mm' }}</p>
         </div>
       </div>
@@ -57,7 +57,7 @@
           class="btn-start"
           (click)="updateStatus(task.id, 'in_progress')"
         >
-          ⚙️ Iniciar Tarea
+          Iniciar Tarea
         </button>
 
         <button
@@ -65,12 +65,12 @@
           class="btn-resolve"
           (click)="updateStatus(task.id, 'resolved')"
         >
-          ✅ Marcar Resuelta
+          Marcar Resuelta
         </button>
         <div class="modal-overlay" *ngIf="isModalOpen()">
           <div class="modal-card">
             <div class="modal-header">
-              <h3>📋 Evidencia de resolución</h3>
+              <h3>Evidencia de resolución</h3>
               <button class="close-x-btn" (click)="closeResolutionModal()">✕</button>
             </div>
 
@@ -136,7 +136,7 @@
           </div>
         </div>
 
-        <button class="btn-detail" (click)="goToDetail(task.id)">🔍 Detalles</button>
+        <button class="btn-detail" (click)="goToDetail(task.id)">Detalles</button>
       </div>
     </div>
   </div>

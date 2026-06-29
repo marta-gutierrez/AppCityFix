@@ -1,6 +1,6 @@
-import { Component, OnInit, OnDestroy, Inject, PLATFORM_ID } from '@angular/core';
+import { Component, AfterViewInit, OnDestroy, Inject, PLATFORM_ID } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { IncidentService, IncidentAnalytics } from '../../services/incident.service';
+import { IncidentService } from '../../services/incident.service';
 import { TechNavComponent } from '../tech-nav/tech-nav';
 
 @Component({
@@ -10,10 +10,11 @@ import { TechNavComponent } from '../tech-nav/tech-nav';
   templateUrl: './analytics-heatmap.html',
   styleUrls: ['./analytics-heatmap.css'],
 })
-export class AnalyticsHeatmapComponent implements OnInit, OnDestroy {
+export class AnalyticsHeatmapComponent implements AfterViewInit, OnDestroy {
   private map!: any;
   private heatLayer: any;
   private isBrowser: boolean;
+  private L: any;
 
   constructor(
     private incidentService: IncidentService,
@@ -22,24 +23,52 @@ export class AnalyticsHeatmapComponent implements OnInit, OnDestroy {
     this.isBrowser = isPlatformBrowser(this.platformId);
   }
 
-  ngOnInit(): void {
-    // Inicializamos solo si estamos en el cliente (evita errores en el SSR)
-    if (this.isBrowser) {
-      this.initMapAndLoadData();
+  async ngAfterViewInit(): Promise<void> {
+    if (!this.isBrowser) return;
+
+    try {
+      const leafletModule = await import('leaflet');
+      this.L = leafletModule.default || leafletModule;
+      
+      (window as any).L = this.L;
+
+      await import('leaflet.heat');
+
+      setTimeout(() => {
+        this.initMapAndLoadData();
+      }, 100);
+
+    } catch (error) {
+      console.error('Error cargando las librerías de Leaflet:', error);
     }
   }
 
   private initMapAndLoadData(): void {
-    // Accedemos a la instancia de Leaflet cargada globalmente en la ventana
-    const L = (window as any).L;
+    const L = this.L;
 
     if (!L || !L.heatLayer) {
-      console.error('❌ Las librerías de Leaflet o Leaflet.heat no se cargaron correctamente en la ventana global.');
+      console.error('Las librerías de Leaflet o Leaflet.heat no se cargaron correctamente.');
       return;
     }
 
-    // Inicializamos el mapa con la configuración base
+    // Si ya existe una instancia del mapa se destruye
+    if (this.map) {
+      try {
+        this.map.remove();
+      } catch (e) {
+        console.warn('Error limpiando instancia previa del mapa:', e);
+      }
+      this.map = null;
+    }
+
+    const mapContainer = document.getElementById('heatmap-container');
+    if (!mapContainer || mapContainer.clientWidth === 0) {
+      setTimeout(() => this.initMapAndLoadData(), 100);
+      return;
+    }
+
     this.map = L.map('heatmap-container', {
+      center: [40.4167, -3.7037],
       zoom: 13,
       zoomControl: false,
     });
@@ -48,41 +77,44 @@ export class AnalyticsHeatmapComponent implements OnInit, OnDestroy {
       attribution: '&copy; OpenStreetMap &copy; CARTO',
     }).addTo(this.map);
 
-    // Intentamos obtener la ubicación real del usuario
+    this.map.invalidateSize();
+
+    this.renderHeatmap(L);
+
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         (position) => {
           const userLat = position.coords.latitude;
           const userLng = position.coords.longitude;
-          this.map.setView([userLat, userLng], 13);
-          this.renderHeatmap(L);
+
+          if (this.map) {
+            this.map.invalidateSize();
+            this.map.setView([userLat, userLng], 13);
+          }
         },
         (error) => {
-          console.warn('Ubicación denegada o error, usando Madrid por defecto.', error);
-          this.map.setView([40.4167, -3.7037], 13);
-          this.renderHeatmap(L);
+          console.warn('Ubicación denegada o timeout.');
         },
         {
           enableHighAccuracy: true,
-          timeout: 5000,
-          maximumAge: 0,
+          timeout: 4000,
+          maximumAge: 60000,
         },
       );
-    } else {
-      this.map.setView([40.4167, -3.7037], 13);
-      this.renderHeatmap(L);
     }
   }
 
   private async renderHeatmap(L: any): Promise<void> {
     try {
-      console.log('🔍 [DEBUG STEP 1] Iniciando petición al servicio...');
       const incidents = await this.incidentService.getAllIncidentsForAnalytics();
+      const mapContainer = document.getElementById('heatmap-container');
 
-      console.log('📊 [DEBUG STEP 2] Datos crudos recibidos de la API:', incidents);
+      if (!mapContainer || mapContainer.clientWidth === 0 || mapContainer.clientHeight === 0) {
+        console.warn('Esperando a que el contenedor del mapa tenga dimensiones válidas.');
+        return;
+      }
 
       if (!incidents || incidents.length === 0) {
-        console.warn('⚠️ [DEBUG ALERT] El array de incidencias está VACÍO.');
         return;
       }
 
@@ -94,7 +126,6 @@ export class AnalyticsHeatmapComponent implements OnInit, OnDestroy {
         const lng = Number(inc.longitude);
 
         if (isNaN(lat) || isNaN(lng) || lat === 0 || lng === 0) {
-          console.error(`❌ [DEBUG ERROR] Coordenadas inválidas en index ${i}: Lat: ${inc.latitude}, Lng: ${inc.longitude}`);
           continue;
         }
 
@@ -105,13 +136,10 @@ export class AnalyticsHeatmapComponent implements OnInit, OnDestroy {
         heatPoints.push([lat, lng, intensity]);
       }
 
-      console.log(`🔥 [DEBUG STEP 3] Puntos depurados (Total: ${heatPoints.length}):`, heatPoints);
-
       if (this.heatLayer) {
         this.map.removeLayer(this.heatLayer);
       }
 
-      // Consumimos directamente la función inyectada globalmente
       this.heatLayer = L.heatLayer(heatPoints, {
         radius: 25,
         blur: 15,
@@ -124,15 +152,12 @@ export class AnalyticsHeatmapComponent implements OnInit, OnDestroy {
           1.0: 'red',
         },
       }).addTo(this.map);
-
-      console.log('✅ [DEBUG STEP 4] Capa de calor añadida con éxito.');
     } catch (error) {
-      console.error('💥 [DEBUG CRITICAL] Error en el renderizado:', error);
+      console.error('Error en el renderizado:', error);
     }
   }
 
   ngOnDestroy(): void {
-    // Desvinculamos el mapa del DOM al salir de la pantalla para evitar fugas de memoria
     if (this.isBrowser && this.map) {
       this.map.remove();
     }

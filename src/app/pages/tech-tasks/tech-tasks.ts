@@ -1,24 +1,24 @@
 import { Component, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms'; // ⚠️ IMPRESCINDIBLE PARA EL COMENTARIO
+import { FormsModule } from '@angular/forms';
 import { IncidentService } from '../../services/incident.service';
 import { TechNavComponent } from '../tech-nav/tech-nav';
 import { Router } from '@angular/router';
+import { HttpClient } from '@angular/common/http';
+import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-tech-tasks',
   standalone: true,
-  imports: [CommonModule, FormsModule, TechNavComponent], // Añadido FormsModule
+  imports: [CommonModule, FormsModule, TechNavComponent],
   templateUrl: './tech-tasks.html',
-  styleUrls: ['./tech-tasks.css']
+  styleUrls: ['./tech-tasks.css'],
 })
 export class TechTasksComponent implements OnInit {
-  
   allTasks = signal<any[]>([]);
   currentFilter = signal<string>('assigned');
   loading = signal<boolean>(true);
 
-  // ESTADOS DEL MODAL DE RESOLUCIÓN
   isModalOpen = signal<boolean>(false);
   selectedTaskId = signal<string | null>(null);
   resolutionComment = signal<string>('');
@@ -29,12 +29,18 @@ export class TechTasksComponent implements OnInit {
     const tasks = this.allTasks();
     const filter = this.currentFilter();
     if (filter === 'all') return tasks;
-    return tasks.filter(t => t.status === filter);
+    return tasks.filter((t) => t.status === filter);
   });
 
-  constructor(private incidentService: IncidentService, private router: Router,) {}
+  constructor(
+    private incidentService: IncidentService,
+    private router: Router,
+    private http: HttpClient,
+    private authService: AuthService,
+  ) {}
 
   async ngOnInit() {
+    this.enviarUbicacionActual();
     await this.loadTasks();
   }
 
@@ -50,7 +56,7 @@ export class TechTasksComponent implements OnInit {
     }
   }
 
-  // 1. Abre el modal limpiando cualquier residuo de datos anterior
+  // Limpiar datos al abrir el modal
   openResolutionModal(taskId: string) {
     this.selectedTaskId.set(taskId);
     this.resolutionComment.set('');
@@ -59,13 +65,12 @@ export class TechTasksComponent implements OnInit {
     this.isModalOpen.set(true);
   }
 
-  // 2. Cierra el modal de forma segura
   closeResolutionModal() {
     this.isModalOpen.set(false);
     this.selectedTaskId.set(null);
   }
 
-  // 3. Procesa la imagen seleccionada por el operario
+  // Procesar la imagen subida por el operario
   onFileSelected(event: any) {
     const file = event.target.files[0];
     if (file) {
@@ -78,24 +83,38 @@ export class TechTasksComponent implements OnInit {
     }
   }
 
-  // 4. Envía toda la evidencia acumulada al backend/servicio
+  translateCategory(category: string): string {
+    const categoryMap: Record<string, string> = {
+      senalizacion: 'Señalización vial',
+      iluminacion: 'Iluminación pública',
+      zonas_verdes: 'Zonas verdes y jardines',
+      mobiliario: 'Mobiliario urbano',
+      calzada: 'Calzada y aceras',
+      otros: 'Otros',
+    };
+
+    return categoryMap[category] || category;
+  }
+
+  // Envío de toda la evidencia acumulada al backend
   async submitResolution() {
     const taskId = this.selectedTaskId();
     const comment = this.resolutionComment().trim();
-    
+
     if (!taskId || !comment || !this.selectedFile) return;
 
     this.loading.set(true);
     try {
-      // ⚠️ Asegúrate de que tu servicio acepte el comentario y archivo en tu backend (Node.js/Supabase)
       await this.incidentService.updateIncidentStatus(taskId, 'resolved', {
         comment: comment,
-        file: this.selectedFile
+        file: this.selectedFile,
       });
 
-      // Actualizamos la UI local quitando o moviendo la tarea al instante
-      this.allTasks.update(tasks => 
-        tasks.map(t => t.id === taskId ? { ...t, status: 'resolved', resolutionComment: comment } : t)
+      // Actualizar la UI local para quitar o mover la tarea
+      this.allTasks.update((tasks) =>
+        tasks.map((t) =>
+          t.id === taskId ? { ...t, status: 'resolved', resolutionComment: comment } : t,
+        ),
       );
 
       this.closeResolutionModal();
@@ -106,23 +125,55 @@ export class TechTasksComponent implements OnInit {
     }
   }
 
-  // Mantenemos tu método por si cambian a otros estados rápidos como 'in_progress'
   async updateStatus(incidentId: string, newStatus: string) {
     if (newStatus === 'resolved') {
       this.openResolutionModal(incidentId);
       return;
     }
-    
+
     try {
       await this.incidentService.updateIncidentStatus(incidentId, newStatus);
-      this.allTasks.update(tasks => 
-        tasks.map(t => t.id === incidentId ? { ...t, status: newStatus } : t)
+      this.allTasks.update((tasks) =>
+        tasks.map((t) => (t.id === incidentId ? { ...t, status: newStatus } : t)),
       );
     } catch (error) {
       alert('No se pudo actualizar el estado');
     }
   }
-    goToDetail(id: string) {
+  goToDetail(id: string) {
     this.router.navigate(['/incident', id]);
+  }
+
+  async enviarUbicacionActual() {
+
+    const currentUser = await this.authService.getCurrentUser();
+
+    if (!currentUser || !currentUser.id) {
+      console.error('No se ha encontrado un técnico logueado válido.');
+      return;
+    }
+
+    if ('geolocation' in navigator) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const coords = {
+            userId: currentUser.id,
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude,
+          };
+
+          this.http.post('http://localhost:3000/api/technician/location', coords).subscribe({
+            next: (res) => console.log('GPS enviado al backend con éxito', res),
+            error: (err) => {
+              console.error('Error al enviar el GPS al backend:', err);
+            },
+          });
+        },
+        (error) => {
+          console.error('El técnico denegó el permiso de ubicación o hubo un fallo', error);
+        },
+        { enableHighAccuracy: true },
+      );
+    }
   }
 }

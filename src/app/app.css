@@ -9,9 +9,8 @@ body {
 }
 
 .app-shell {
-  width: 100%;
-  max-width: 370px;
-  height: 100vh;
+  width: 26%;
+  height: 100%;
   background: #f8fafc;
   overflow: hidden;
   box-shadow: 0 20px 60px rgba(0,0,0,0.4);
